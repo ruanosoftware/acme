@@ -27,5 +27,6 @@
 	<Page>
 		<Navbar title="Acme" />
 		{@render children()}
+		<footer class="py-2 text-center text-[10px] opacity-30">v{__APP_VERSION__}</footer>
 	</Page>
 </App>

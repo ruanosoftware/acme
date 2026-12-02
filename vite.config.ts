@@ -2,8 +2,13 @@ import tailwindcss from '@tailwindcss/vite';
 import adapter from '@sveltejs/adapter-vercel';
 import { withPwa } from '@vite-pwa/sveltekit';
 import { defineConfig } from 'vite';
+import { readFileSync } from 'node:fs';
+
+// Versión de la app, tomada de package.json
+const { version } = JSON.parse(readFileSync('./package.json', 'utf-8'));
 
 export default defineConfig({
+	define: { __APP_VERSION__: JSON.stringify(version) },
 	plugins: [
 		tailwindcss(),
 		withPwa(
