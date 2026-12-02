@@ -2,14 +2,16 @@
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
-	import { App, Page, Navbar } from 'konsta/svelte';
+	import { App, Page, Navbar, Link } from 'konsta/svelte';
 	import { pwaInfo } from 'virtual:pwa-info';
 	import { onMount } from 'svelte';
+	import { auth, initAuth, signOut } from '#lib/features/auth/auth.svelte.ts';
 	import AppFooter from '#lib/components/shared/AppFooter.svelte';
 
 	let { children }: LayoutProps = $props();
 
 	onMount(async () => {
+		initAuth();
 		const { registerSW } = await import('virtual:pwa-register');
 		registerSW({ immediate: true });
 	});
@@ -26,7 +28,15 @@
 
 <App theme="material" safeAreas>
 	<Page>
-		<Navbar title="Acme" />
+		<Navbar title="Acme">
+			{#snippet right()}
+				{#if auth.session}
+					<Link onclick={() => signOut()}>Cerrar sesión</Link>
+				{:else if !auth.loading}
+					<Link href="/login">Entrar</Link>
+				{/if}
+			{/snippet}
+		</Navbar>
 		{@render children()}
 		<AppFooter />
 	</Page>
