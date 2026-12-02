@@ -5,6 +5,7 @@
 	import { App, Page, Navbar } from 'konsta/svelte';
 	import { pwaInfo } from 'virtual:pwa-info';
 	import { onMount } from 'svelte';
+	import AppFooter from '#lib/components/shared/AppFooter.svelte';
 
 	let { children }: LayoutProps = $props();
 
@@ -27,6 +28,6 @@
 	<Page>
 		<Navbar title="Acme" />
 		{@render children()}
-		<footer class="py-2 text-center text-[10px] opacity-30">v{__APP_VERSION__}</footer>
+		<AppFooter />
 	</Page>
 </App>
