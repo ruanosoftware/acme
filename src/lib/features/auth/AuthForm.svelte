@@ -7,6 +7,8 @@
 	type Mode = 'login' | 'register' | 'forgot';
 
 	let mode = $state<Mode>('login');
+	let firstname = $state('');
+	let lastname = $state('');
 	let email = $state('');
 	let password = $state('');
 	let busy = $state(false);
@@ -36,7 +38,7 @@
 				await signIn(email, password);
 				await goto('/');
 			} else if (mode === 'register') {
-				const needsConfirm = await signUp(email, password);
+				const needsConfirm = await signUp(email, password, { firstname, lastname });
 				if (needsConfirm) info = 'Revisa tu email para confirmar la cuenta.';
 				else await goto('/');
 			} else {
@@ -54,6 +56,22 @@
 <form onsubmit={submit}>
 	<BlockTitle>{auth.recovering ? 'Nueva contraseña' : titles[mode]}</BlockTitle>
 	<List strongIos insetIos>
+		{#if mode === 'register' && !auth.recovering}
+			<ListInput
+				label="Nombre"
+				type="text"
+				bind:value={firstname}
+				required
+				autocomplete="given-name"
+			/>
+			<ListInput
+				label="Apellido"
+				type="text"
+				bind:value={lastname}
+				required
+				autocomplete="family-name"
+			/>
+		{/if}
 		{#if !auth.recovering}
 			<ListInput label="Email" type="email" bind:value={email} required autocomplete="email" />
 		{/if}
@@ -87,9 +105,7 @@
 				<Button type="button" clear onclick={() => setMode('register')}>Crear cuenta</Button>
 			{/if}
 			{#if mode !== 'forgot'}
-				<Button type="button" clear onclick={() => setMode('forgot')}>
-					Olvidé mi contraseña
-				</Button>
+				<Button type="button" clear onclick={() => setMode('forgot')}>Olvidé mi contraseña</Button>
 			{/if}
 		</Block>
 	{/if}

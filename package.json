@@ -1,6 +1,6 @@
 {
 	"name": "agenda",
-	"version": "0.0.3",
+	"version": "0.0.4",
 	"private": true,
 	"type": "module",
 	"imports": {
@@ -15,7 +15,8 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "prettier --check . && eslint .",
-		"format": "prettier --write ."
+		"format": "prettier --write .",
+		"set-admin": "node --env-file=.env scripts/set-admin.ts"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",

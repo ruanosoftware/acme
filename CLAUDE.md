@@ -8,3 +8,8 @@
 - Siempre priorizar soluciones probadas y claras sobre soluciones muy innovadoras, salvo que el usuario lo apruebe.
 - Cuando se cree un nuevo archivo, agregar una descripcion con una breve descripcion 
 - Evitar crear muchos archivos pequeños que compliquen que el usuario entender el codigo
+
+
+## Requerimientos
+
+- Usar docs/REQIREMENTS.md como fuente de verdad de requerimientos

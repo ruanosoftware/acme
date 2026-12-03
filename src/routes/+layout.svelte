@@ -7,6 +7,7 @@
 	import { onMount } from 'svelte';
 	import { auth, initAuth, signOut } from '#lib/features/auth/auth.svelte.ts';
 	import AppFooter from '#lib/components/shared/AppFooter.svelte';
+	import HeaderMenu from '#lib/components/shared/HeaderMenu.svelte';
 
 	let { children }: LayoutProps = $props();
 
@@ -31,7 +32,13 @@
 		<Navbar title="Acme">
 			{#snippet right()}
 				{#if auth.session}
-					<Link onclick={() => signOut()}>Cerrar sesión</Link>
+					<HeaderMenu
+						items={[
+							{ label: 'Temp', href: '/tmp' },
+							...(auth.role === 'admin' ? [{ label: 'Admin', href: '/admin' }] : [])
+						]}
+						onlogout={() => signOut()}
+					/>
 				{:else if !auth.loading}
 					<Link href="/login">Entrar</Link>
 				{/if}
