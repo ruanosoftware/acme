@@ -46,7 +46,7 @@ export default defineConfig({
 					// No hay páginas prerenderizadas, así que ese patrón no debe fallar el build
 					globStrict: false
 				},
-				devOptions: { enabled: true, type: 'module', navigateFallback: '/' }
+				devOptions: { enabled: true, navigateFallback: '/' }
 			}
 		)
 	]

@@ -1,4 +1,4 @@
-<!-- Ruta /admin: página protegida solo para usuarios con rol admin (sin contenido por ahora; el header y footer vienen del layout). -->
+<!-- Ruta /admin: página protegida solo para usuarios con rol admin; enlaza a las secciones de administración (el header y footer vienen del layout). -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -13,5 +13,7 @@
 </script>
 
 {#if auth.role === 'admin'}
-	<!-- Contenido de administración pendiente -->
+	<main class="p-4">
+		<a class="text-blue-600 underline" href={resolve('/admin/users')}>Usuarios</a>
+	</main>
 {/if}

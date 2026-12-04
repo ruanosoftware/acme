@@ -46,10 +46,20 @@ export async function updateMyProfile(values: { firstname: string; lastname: str
 	);
 }
 
-/** Solo admins: lista todos los usuarios. */
-export async function listUsers(): Promise<UserProfile[]> {
-	const { data } = check(await supabase.from('users').select(COLUMNS).order('created_at'));
-	return (data ?? []) as UserProfile[];
+export const USERS_PAGE_SIZE = 20;
+
+/** Solo admins: una página de usuarios (página base 0) y el total de usuarios. */
+export async function listUsersPage(page: number): Promise<{ users: UserProfile[]; total: number }> {
+	const from = page * USERS_PAGE_SIZE;
+	const { data, count } = check(
+		await supabase
+			.from('users')
+			.select(COLUMNS, { count: 'exact' })
+			.order('created_at')
+			.order('id')
+			.range(from, from + USERS_PAGE_SIZE - 1)
+	);
+	return { users: (data ?? []) as UserProfile[], total: count ?? 0 };
 }
 
 /** Solo admins: cambia el rol de un usuario (la base rechaza a quien no lo sea). */

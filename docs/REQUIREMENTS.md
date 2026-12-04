@@ -17,7 +17,9 @@
 * Sin sesion se redirige a `/login`; con sesion pero sin rol admin se redirige a `/`
 * El enlace "Admin" aparece en el menu del header solo para admins
 * La proteccion de la pagina es de experiencia de usuario; la seguridad real de los datos la dan las politicas RLS
-* Inicialmente la pagina no tiene contenido (solo header y footer)
+* `/admin` muestra un enlace a `/admin/users`
+* Existe la pagina `/admin/users` (misma proteccion que `/admin`) con una tabla de usuarios: nombre, apellido y rol
+* La tabla se pagina en servidor, 20 usuarios por pagina, con botones Anterior/Siguiente y el total
 
 ## Generales
 * El sitio es PWA
