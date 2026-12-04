@@ -1,8 +1,9 @@
 <!-- Slice auth: formulario único con modos login / registro / recuperar contraseña / nueva contraseña. -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { Block, BlockTitle, Button, List, ListInput } from 'konsta/svelte';
-	import { auth, signIn, signUp, sendPasswordReset, updatePassword } from './auth.svelte';
+	import { auth, sendPasswordReset, signIn, signUp, updatePassword } from './auth.svelte';
 
 	type Mode = 'login' | 'register' | 'forgot';
 
@@ -33,14 +34,14 @@
 		try {
 			if (auth.recovering) {
 				await updatePassword(password);
-				await goto('/');
+				await goto(resolve('/'));
 			} else if (mode === 'login') {
 				await signIn(email, password);
-				await goto('/');
+				await goto(resolve('/'));
 			} else if (mode === 'register') {
 				const needsConfirm = await signUp(email, password, { firstname, lastname });
 				if (needsConfirm) info = 'Revisa tu email para confirmar la cuenta.';
-				else await goto('/');
+				else await goto(resolve('/'));
 			} else {
 				await sendPasswordReset(email);
 				info = 'Te enviamos un email para restablecer la contraseña.';
@@ -53,7 +54,7 @@
 	}
 </script>
 
-<form onsubmit={submit}>
+<form onsubmit={submit} class="mx-auto w-full max-w-md">
 	<BlockTitle>{auth.recovering ? 'Nueva contraseña' : titles[mode]}</BlockTitle>
 	<List strongIos insetIos>
 		{#if mode === 'register' && !auth.recovering}

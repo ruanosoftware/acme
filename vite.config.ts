@@ -18,7 +18,13 @@ export default defineConfig({
 					runes: ({ filename }) =>
 						filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 				},
-				adapter: adapter()
+				adapter: adapter(),
+				// Inspector de código: Alt+X y clic en un elemento abre su archivo en el editor (solo en dev)
+				inspector: {
+					toggleKeyCombo: 'alt-x',
+					showToggleButton: 'active',
+					toggleButtonPos: 'bottom-right'
+				}
 			},
 			{
 				registerType: 'autoUpdate',
