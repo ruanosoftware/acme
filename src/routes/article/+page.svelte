@@ -2,8 +2,14 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import ConfirmDialog from '#lib/components/shared/ConfirmDialog.svelte';
 	import { auth } from '#lib/features/auth/auth.svelte.ts';
-	import { listArticles, isExpired, type Article } from '#lib/features/articles/articles.ts';
+	import {
+		listArticles,
+		removeArticle,
+		isExpired,
+		type Article
+	} from '#lib/features/articles/articles.ts';
 
 	let articles = $state<Article[]>([]);
 	let loading = $state(true);
@@ -18,13 +24,36 @@
 	$effect(() => {
 		const userId = auth.session?.user.id;
 		if (!userId) return;
+		void load(userId);
+	});
+
+	// Carga los artículos del usuario (incluye los expirados).
+	function load(userId: string) {
 		loading = true;
 		error = '';
-		listArticles({ userId, includeExpired: true })
+		return listArticles({ userId, includeExpired: true })
 			.then((rows) => (articles = rows))
 			.catch((e: Error) => (error = e.message))
 			.finally(() => (loading = false));
-	});
+	}
+
+	let toDelete = $state<Article | null>(null); // artículo pendiente de confirmar en el popup
+	let deleting = $state(false);
+
+	async function confirmDelete() {
+		if (!toDelete) return;
+		deleting = true;
+		let failure = '';
+		try {
+			await removeArticle(toDelete.id);
+		} catch (e) {
+			failure = e instanceof Error ? e.message : 'Error al borrar el artículo';
+		}
+		toDelete = null;
+		deleting = false;
+		if (auth.session) await load(auth.session.user.id);
+		if (failure) error = failure;
+	}
 
 	const formatDate = (ms: number | null) => (ms === null ? '—' : new Date(ms).toLocaleString());
 </script>
@@ -54,6 +83,7 @@
 						<th class="p-2">Etiquetas</th>
 						<th class="p-2">Archivos</th>
 						<th class="p-2">Expira</th>
+						<th class="p-2"></th>
 					</tr>
 				</thead>
 				<tbody class:opacity-50={loading}>
@@ -65,14 +95,39 @@
 							<td class="p-2" class:text-red-600={isExpired(article)}>
 								{formatDate(article.expires_at)}{isExpired(article) ? ' (expirado)' : ''}
 							</td>
+							<td class="space-x-2 p-2 text-right">
+								<button
+									type="button"
+									class="rounded border px-3 py-1"
+									onclick={() => goto(resolve('/article/[id]', { id: article.id }))}
+								>
+									Editar
+								</button>
+								<button
+									type="button"
+									class="rounded border px-3 py-1 text-red-600"
+									onclick={() => (toDelete = article)}
+								>
+									Borrar
+								</button>
+							</td>
 						</tr>
 					{:else}
 						{#if !loading}
-							<tr><td class="p-2" colspan="4">No tienes artículos.</td></tr>
+							<tr><td class="p-2" colspan="5">No tienes artículos.</td></tr>
 						{/if}
 					{/each}
 				</tbody>
 			</table>
 		</div>
 	</main>
+	<ConfirmDialog
+		opened={toDelete !== null}
+		title="Borrar artículo"
+		message={`¿Seguro que quieres borrar "${toDelete?.name ?? ''}" y sus archivos? No se puede deshacer.`}
+		confirmLabel="Borrar"
+		busy={deleting}
+		onconfirm={confirmDelete}
+		oncancel={() => (toDelete = null)}
+	/>
 {/if}

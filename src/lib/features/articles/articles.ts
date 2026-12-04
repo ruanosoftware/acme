@@ -1,7 +1,7 @@
 // Slice articles: un artículo (nombre, dueño, expiración en ms epoch, labels) que agrupa varios archivos de `files_index`
 // mediante la tabla intermedia `article_files`. Lectura pública; crear/editar/borrar solo su dueño (RLS). Solo online.
 import { supabase } from '#lib/shared/supabase.ts';
-import type { FileRow } from '#lib/features/storage/storage.ts';
+import { removeFile, type FileRow } from '#lib/features/storage/storage.ts';
 
 export type Article = {
 	id: string;
@@ -110,7 +110,9 @@ export async function getArticle(id: string): Promise<Article | null> {
 	return data ? toArticle(data as unknown as Row) : null;
 }
 
-/** Borra el artículo y sus vínculos (los archivos siguen existiendo en `files_index`). */
+/** Borra el artículo y toda su información: sus archivos (del bucket y de `files_index`) y sus vínculos. */
 export async function removeArticle(id: string) {
+	const article = await getArticle(id);
+	for (const file of article?.files ?? []) await removeFile(file.path);
 	check(await supabase.from('articles').delete().eq('id', id));
 }
