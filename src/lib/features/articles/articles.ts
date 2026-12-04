@@ -1,0 +1,116 @@
+// Slice articles: un artículo (nombre, dueño, expiración en ms epoch, labels) que agrupa varios archivos de `files_index`
+// mediante la tabla intermedia `article_files`. Lectura pública; crear/editar/borrar solo su dueño (RLS). Solo online.
+import { supabase } from '#lib/shared/supabase.ts';
+import type { FileRow } from '#lib/features/storage/storage.ts';
+
+export type Article = {
+	id: string;
+	user_id: string;
+	name: string;
+	expires_at: number | null; // milisegundos epoch; null = no expira
+	labels: string[];
+	created_at: string;
+	files: FileRow[];
+};
+
+export type ArticleInput = {
+	name: string;
+	expires_at?: number | null;
+	labels?: string[];
+	fileIds?: string[];
+};
+
+const COLUMNS =
+	'id, user_id, name, expires_at, labels, created_at, article_files(files_index(id, path, name, mime_type, size, created_at))';
+
+function check<T extends { error: { message: string } | null }>(res: T): T {
+	if (res.error) throw new Error(res.error.message);
+	return res;
+}
+
+async function userId() {
+	const { data } = await supabase.auth.getUser();
+	if (!data.user) throw new Error('Debes iniciar sesión para gestionar artículos.');
+	return data.user.id;
+}
+
+type Row = Omit<Article, 'files'> & { article_files: { files_index: FileRow | null }[] };
+
+function toArticle({ article_files, ...rest }: Row): Article {
+	return { ...rest, files: article_files.flatMap((l) => (l.files_index ? [l.files_index] : [])) };
+}
+
+/** ¿El artículo ya expiró? (`expires_at` en ms epoch). */
+export function isExpired(article: Pick<Article, 'expires_at'>, now = Date.now()) {
+	return article.expires_at !== null && article.expires_at <= now;
+}
+
+/** Crea un artículo con sus archivos vinculados y devuelve su id. */
+export async function createArticle(input: ArticleInput): Promise<string> {
+	const { data } = check(
+		await supabase
+			.from('articles')
+			.insert({
+				user_id: await userId(),
+				name: input.name,
+				expires_at: input.expires_at ?? null,
+				labels: input.labels ?? []
+			})
+			.select('id')
+			.single()
+	);
+	const id = data!.id as string;
+	if (input.fileIds?.length) {
+		const { error } = await supabase
+			.from('article_files')
+			.insert(input.fileIds.map((file_id) => ({ article_id: id, file_id })));
+		if (error) {
+			// Evita dejar un artículo a medias sin sus archivos.
+			await supabase.from('articles').delete().eq('id', id);
+			throw new Error(error.message);
+		}
+	}
+	return id;
+}
+
+/** Actualiza los campos indicados; si se pasa `fileIds` reemplaza el conjunto completo de archivos. */
+export async function updateArticle(id: string, input: Partial<ArticleInput>) {
+	const { fileIds, ...fields } = input;
+	if (Object.keys(fields).length)
+		check(await supabase.from('articles').update(fields).eq('id', id));
+	if (fileIds) {
+		check(await supabase.from('article_files').delete().eq('article_id', id));
+		if (fileIds.length) {
+			check(
+				await supabase
+					.from('article_files')
+					.insert(fileIds.map((file_id) => ({ article_id: id, file_id })))
+			);
+		}
+	}
+}
+
+/** Lista los artículos (más recientes primero). Funciona sin sesión; `label` filtra por etiqueta y `userId` por dueño. */
+export async function listArticles(
+	options: { label?: string; userId?: string; includeExpired?: boolean } = {}
+): Promise<Article[]> {
+	let query = supabase.from('articles').select(COLUMNS).eq('_deleted', false);
+	if (options.userId) query = query.eq('user_id', options.userId);
+	if (options.label) query = query.contains('labels', [options.label]);
+	if (!options.includeExpired) query = query.or(`expires_at.is.null,expires_at.gt.${Date.now()}`);
+	const { data } = check(await query.order('created_at', { ascending: false }));
+	return ((data ?? []) as unknown as Row[]).map(toArticle);
+}
+
+/** Un artículo con sus archivos, o null si no existe. */
+export async function getArticle(id: string): Promise<Article | null> {
+	const { data } = check(
+		await supabase.from('articles').select(COLUMNS).eq('id', id).maybeSingle()
+	);
+	return data ? toArticle(data as unknown as Row) : null;
+}
+
+/** Borra el artículo y sus vínculos (los archivos siguen existiendo en `files_index`). */
+export async function removeArticle(id: string) {
+	check(await supabase.from('articles').delete().eq('id', id));
+}

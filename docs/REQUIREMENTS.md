@@ -41,8 +41,66 @@
 ## Navegacion
 * El header tiene un menu desplegable (visible solo con sesion iniciada) con los enlaces de navegacion y la opcion de cerrar sesion
 * Sin sesion, el header muestra el enlace "Entrar"
+* Existe la pagina `/article`, accesible solo con sesion iniciada (sin sesion se redirige a `/login`); muestra una tabla con los articulos del usuario (nombre, etiquetas, cantidad de archivos y expiracion; los expirados se marcan), con el boton "Crear Articulo" que navega a `/article/new` y enlace "Articulos" en el menu del header
+* Existe la pagina `/article/new` (misma proteccion que `/article`) con el formulario para crear un articulo: nombre (obligatorio), expiracion opcional (fecha y hora), etiquetas separadas por comas y archivos que se suben en el momento (se indexan en `files_index` al subirse); al guardar vuelve a `/article`
 * Existe una pagina temporal `/tmp` para probar la subida de archivos (se eliminara)
 
 
 ## Entities
+
+### Usuario (`users`)
+Perfil de una cuenta registrada. Complementa a Supabase Auth: la autenticacion (email/password) vive en Auth y esta tabla guarda los datos de perfil y el rol.
+
+| Campo | Descripcion |
+|---|---|
+| `id` | Identificador del usuario; es el mismo id de Supabase Auth |
+| `firstname` | Nombre (obligatorio en el registro) |
+| `lastname` | Apellido (obligatorio en el registro) |
+| `role` | `user` (por defecto) o `admin`; nunca se toma de los datos enviados por el cliente |
+| `created_at` | Fecha de creacion |
+| `updated_at` | Fecha de ultima modificacion |
+| `_deleted` | Marca de borrado logico |
+
+* La fila se crea automaticamente al registrarse (trigger en la base)
+* Cada usuario ve y edita su propio perfil; solo un admin ve a todos los usuarios y cambia roles
+* Un usuario es dueño de sus archivos (relacion 1 a N con `FileIndex` mediante `user_id`)
+
+### FileIndex (`files_index`)
+Indice SQL de los archivos (documentos e imagenes) subidos a Supabase Storage, bucket publico `files`. Cada fila representa un archivo; el contenido esta en el bucket y la fila guarda sus metadatos.
+
+| Campo | Descripcion |
+|---|---|
+| `id` | Identificador de la fila |
+| `user_id` | Usuario dueño del archivo (referencia a `users.id`) |
+| `path` | Ruta en el bucket, unica: `<userId>/<uuid>-<nombre>` |
+| `name` | Nombre original del archivo |
+| `mime_type` | Tipo MIME (por ejemplo `image/png`, `application/pdf`) |
+| `size` | Tamaño en bytes |
+| `created_at` | Fecha de creacion |
+| `updated_at` | Fecha de ultima modificacion |
+| `_deleted` | Marca de borrado logico |
+
+* Se crea la fila al subir el archivo; si falla, el archivo se elimina del bucket
+* Al eliminar un archivo se borra del bucket y de `files_index` (borrado real)
+* Lectura publica (anonimos incluidos); crear, modificar y borrar solo lo puede hacer su dueño
+* La URL publica del archivo es permanente y se puede compartir
+
+### Article (`articles`)
+Agrupa varios archivos (`FileIndex`) bajo un nombre, con fecha de expiracion y etiquetas.
+
+| Campo | Descripcion |
+|---|---|
+| `id` | Identificador del articulo |
+| `user_id` | Usuario dueño del articulo (referencia a `users.id`) |
+| `name` | Nombre del articulo |
+| `expires_at` | Fecha de expiracion en milisegundos epoch; `null` = no expira |
+| `labels` | Etiquetas: array de strings (por defecto vacio) |
+| `created_at` | Fecha de creacion |
+| `updated_at` | Fecha de ultima modificacion |
+| `_deleted` | Marca de borrado logico |
+
+* Un articulo apunta a varios `FileIndex` mediante la tabla intermedia `article_files` (`article_id`, `file_id`, clave primaria compuesta); un archivo puede estar en varios articulos
+* Al borrar un articulo se borran sus vinculos, pero los archivos permanecen; al borrar un archivo se quita de los articulos
+* Politicas RLS: lectura publica (anonimos incluidos); crear, modificar y borrar solo lo puede hacer su dueño; solo se pueden vincular archivos propios
+* Un articulo expirado (`expires_at` <= ahora) deja de listarse por defecto
 

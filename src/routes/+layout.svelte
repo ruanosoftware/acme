@@ -34,6 +34,7 @@
 				{#if auth.session}
 					<HeaderMenu
 						items={[
+							{ label: 'Artículos', href: '/article' },
 							{ label: 'Temp', href: '/tmp' },
 							...(auth.role === 'admin' ? [{ label: 'Admin', href: '/admin' }] : [])
 						]}

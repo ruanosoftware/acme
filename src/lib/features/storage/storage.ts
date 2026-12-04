@@ -17,20 +17,22 @@ async function userId() {
 	return data.user.id;
 }
 
-/** Sube un archivo a `<userId>/<uuid>-<nombre>`, lo indexa en `files_index` y devuelve su ruta en el bucket. */
-export async function uploadFile(file: File): Promise<string> {
+/** Sube un archivo a `<userId>/<uuid>-<nombre>`, lo indexa en `files_index` y devuelve su id y su ruta en el bucket. */
+export async function uploadFile(file: File): Promise<{ id: string; path: string }> {
 	const safeName = file.name.replace(/[^\w.\-]+/g, '_');
 	const path = `${await userId()}/${crypto.randomUUID()}-${safeName}`;
 	check(await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type }));
-	const { error } = await supabase
+	const { data, error } = await supabase
 		.from(INDEX_TABLE)
-		.insert({ path, name: file.name, mime_type: file.type || null, size: file.size });
+		.insert({ path, name: file.name, mime_type: file.type || null, size: file.size })
+		.select('id')
+		.single();
 	if (error) {
 		// Evita dejar un archivo huérfano sin fila en el índice.
 		await supabase.storage.from(BUCKET).remove([path]);
 		throw new Error(error.message);
 	}
-	return path;
+	return { id: data.id as string, path };
 }
 
 /** URL pública y permanente del archivo (no requiere sesión). */
