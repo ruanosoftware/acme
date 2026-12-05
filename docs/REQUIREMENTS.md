@@ -1,109 +1,124 @@
 # Requerimientos
 
-## Autenticacion
-* El sitio puede ser navegado anonimamente por defecto. Las paginas protegidas son explicitas.
-* El sitio usa autenticación por EMAIL/PASSWORD
-
-## Usuarios
-* Existe una tabla SQL `users` con el perfil de cada cuenta: `id` (= id de Supabase Auth), `firstname`, `lastname`, `role`, `created_at`, `updated_at` y `_deleted`
-* `role` puede ser `user` o `admin`; por defecto `user`
-* La fila de `users` se crea automaticamente al registrarse (trigger en la base); el rol nunca se toma de los datos enviados por el cliente
-* El registro pide nombre y apellido
-* Cada usuario ve y edita su propio perfil; solo un admin ve a todos los usuarios y cambia roles
-* Los admins se asignan (y revocan) con el script `npm run set-admin -- <email> [--revoke]`, que usa la secret key local (`SUPABASE_SECRET_KEY` en `.env`, nunca en el cliente)
-
-## Administracion
-* Existe la pagina `/admin`, accesible solo para usuarios con rol `admin`
-* Sin sesion se redirige a `/login`; con sesion pero sin rol admin se redirige a `/`
-* El enlace "Admin" aparece en el menu del header solo para admins
-* La proteccion de la pagina es de experiencia de usuario; la seguridad real de los datos la dan las politicas RLS
-* `/admin` muestra un enlace a `/admin/users`
-* Existe la pagina `/admin/users` (misma proteccion que `/admin`) con una tabla de usuarios: nombre, apellido y rol
-* La tabla se pagina en servidor, 20 usuarios por pagina, con botones Anterior/Siguiente y el total
-
 ## Generales
-* El sitio es PWA
-* El sitio es mobile first
+* El sitio es PWA y mobile first
+* El sitio se navega anonimamente por defecto; las paginas protegidas se indican explicitamente (ver [Paginas](#paginas))
+* La proteccion de paginas es de experiencia de usuario; la seguridad real de los datos la dan las politicas RLS
+
+## Autenticacion y usuarios
+* Autenticacion por EMAIL/PASSWORD (Supabase Auth)
+* El registro pide nombre y apellido; la fila de `users` se crea automaticamente (trigger en la base)
+* El rol nunca se toma de los datos enviados por el cliente
+* Los admins se asignan (y revocan) con `npm run set-admin -- <email> [--revoke]`, que usa la secret key local (`SUPABASE_SECRET_KEY` en `.env`, nunca en el cliente)
+
+## Paginas
+
+| Ruta | Acceso | Si no cumple | Contenido |
+|---|---|---|---|
+| `/` | Publica | — | Lista publica de articulos |
+| `/login` | Publica | — | Entrar / registrarse |
+| `/articles` | Publica | — | Lista publica de articulos vigentes (cards con el nombre) |
+| `/articles/<id>` | Publica | "Articulo no encontrado" si no existe o expiro | Plantilla del articulo renderizada |
+| `/user/<userId>/article` | Sesion y ser `<userId>` | sin sesion → `/login`; otro usuario → `/` | Gestion de los articulos propios |
+| `/user/<userId>/article/new` | Igual que la anterior | Igual que la anterior | Crear articulo |
+| `/user/<userId>/article/<id>` | Igual que la anterior; ademas el articulo debe existir y ser del usuario | si no → `/user/<userId>/article` | Editar articulo |
+| `/admin` | Rol `admin` | sin sesion → `/login`; sin rol → `/` | Enlace a `/admin/users` |
+| `/admin/users` | Igual que `/admin` | Igual que `/admin` | Tabla de usuarios |
+
+### Header
+* Sin sesion muestra el enlace "Entrar"
+* Con sesion muestra un menu desplegable con: "Administra Articulos" (→ `/user/<userId>/article`), "Admin" (solo admins) y cerrar sesion
+
+### Gestion de articulos (`/user/<userId>/article`)
+* Tabla con los articulos del usuario, incluidos los expirados (marcados): nombre, etiquetas, cantidad de archivos y expiracion
+* Boton "Crear Articulo" → `/user/<userId>/article/new`
+* Cada fila tiene:
+  * "Editar" → `/user/<userId>/article/<id>`
+  * "Borrar": pide confirmacion con un popup propio (no el nativo del navegador) y borra el articulo segun [Article](#article-articles)
+
+### Formulario de articulo (crear y editar)
+* El mismo formulario sirve para crear y para editar (precargado)
+* Campos:
+  * Nombre (obligatorio)
+  * Expiracion opcional (fecha y hora)
+  * Etiquetas separadas por comas; al guardar se normalizan: se recortan espacios, se pasan a MAYUSCULAS, se descartan las vacias y se eliminan duplicados
+  * Archivos: se suben en el momento (y se indexan en `files_index`); se pueden agregar y quitar
+  * "Plantilla": textarea muy alta (60% del alto de pantalla) vinculada a `template`
+* Al guardar, los archivos quitados se borran de verdad (bucket y `files_index`) y se vuelve a `/user/<userId>/article`
+* Al salir del formulario sin guardar, los archivos subidos en esa edicion se borran (bucket y `files_index`); ver tambien [Limpieza](#limpieza)
+
+### Vista publica (`/articles/<id>`)
+* Renderiza `template` como plantilla Liquid, con la variable `article` (sus campos y `article.files`, cada uno con su `url` publica)
+* El HTML resultante (incluidos `<style>`, `<script>` e `<iframe>`) se muestra en un iframe con sandbox sin `allow-same-origin`: no accede a la sesion ni al almacenamiento de la app
+
+### Administracion de usuarios (`/admin/users`)
+* Tabla con nombre, apellido y rol
+* Paginada en servidor: 20 por pagina, botones Anterior/Siguiente y el total
 
 ## Storage
-* Solo usuarios registrados pueden subir archivos (documentos e imagenes)
-* Cualquier usuario, anonimo o registrado, puede ver los archivos subidos; basta con tener el link
-* Existe una tabla SQL indice para los archivos subidos
-* Los archivos se guardan en Supabase Storage, en un bucket publico llamado `files`
+* Supabase Storage, bucket publico `files`
+* Cada usuario guarda sus archivos en su carpeta: `<userId>/<uuid>-<nombre>`
+* Solo usuarios registrados suben archivos; cualquiera (anonimo incluido) los ve con el link
+* Solo se aceptan imagenes JPEG, PNG, WebP, GIF y AVIF (SVG no, porque puede contener scripts), de hasta 5 MB. El limite se configura en el bucket (seguridad real) y se repite en el cliente (`accept` y validacion antes de subir)
+* Cada archivo tiene una URL publica permanente (no caduca) que se puede compartir
 * La subida solo funciona online (no hay cola offline)
-* Cada usuario guarda sus archivos en su propia carpeta: `<userId>/<uuid>-<nombre>`
-* Los archivos se publican con una URL publica permanente (no caduca) que se puede compartir
-* Politicas RLS: la lectura de archivos y de `files_index` es publica (anonimos incluidos); subir, modificar y borrar solo lo puede hacer su dueño (carpeta `<userId>/` y `user_id`)
-* La tabla indice se llama `files_index` y tiene: `id`, `user_id`, `path` (unico), `name`, `mime_type`, `size`, `created_at`, `updated_at` y `_deleted`
-* Al subir un archivo se crea su fila en `files_index`; si falla, el archivo se elimina del bucket
-* Al eliminar un archivo se borra del bucket y de `files_index` (borrado real)
+* Al subir se crea la fila en `files_index`; si falla, el archivo se elimina del bucket
+* Al eliminar un archivo se borra del bucket y de `files_index` (borrado real) y se quita de los articulos
+* Todo archivo debe pertenecer a algun articulo; los que no, se borran en la [Limpieza](#limpieza)
 
-## Navegacion
-* El header tiene un menu desplegable (visible solo con sesion iniciada) con los enlaces de navegacion y la opcion de cerrar sesion
-* Sin sesion, el header muestra el enlace "Entrar"
-* Existe la pagina `/article`, accesible solo con sesion iniciada (sin sesion se redirige a `/login`); muestra una tabla con los articulos del usuario (nombre, etiquetas, cantidad de archivos y expiracion; los expirados se marcan), con el boton "Crear Articulo" que navega a `/article/new` y enlace "Articulos" en el menu del header
-* Existe la pagina `/article/new` (misma proteccion que `/article`) con el formulario para crear un articulo: nombre (obligatorio), expiracion opcional (fecha y hora), etiquetas separadas por comas y archivos que se suben en el momento (se indexan en `files_index` al subirse); al guardar vuelve a `/article`
-* Existe la pagina `/article/<id>` (misma proteccion que `/article`; si el articulo no existe o no es del usuario vuelve a `/article`) para editar un articulo con el mismo formulario que `/article/new`, precargado; ambos formularios incluyen un campo de texto multilinea (textarea) llamado "Plantilla", muy alto (60% del alto de pantalla), vinculado al campo `template` del articulo; los archivos se pueden agregar y quitar, y al guardar los quitados se borran de verdad (bucket y `files_index`). Cada fila de la tabla de `/article` tiene un boton "Editar" que navega alli
-* Existe una pagina temporal `/tmp` para probar la subida de archivos (se eliminara)
-
+## Limpieza
+* Script `npm run cleanup`, que usa la secret key local (como `set-admin`); se ejecuta a mano o desde un cron externo (servidor o CI)
+* En cada ejecucion borra, en este orden:
+  1. Articulos expirados (`expires_at` <= ahora), con todos sus archivos (igual que el boton "Borrar")
+  2. Archivos huerfanos: filas de `files_index` sin ningun articulo vinculado y con mas de 24 h (bucket y `files_index`); cubre los casos que el formulario no puede limpiar (pestaña cerrada, sin conexion)
+  3. Objetos del bucket sin fila en `files_index` y con mas de 24 h; incluye las carpetas de usuarios borrados (al borrar un usuario, sus filas se borran en cascada, pero sus archivos quedan en el bucket)
 
 ## Entities
 
+### Convenciones comunes
+* Todas las tablas tienen `created_at`, `updated_at` y `_deleted` (marca de borrado logico; las consultas excluyen las filas marcadas, pero los borrados actuales son reales)
+* `user_id` referencia al usuario dueño (`auth.users.id`, que es el mismo `users.id`)
+* Salvo que se indique otra cosa, RLS: lectura publica (anonimos incluidos); crear, modificar y borrar solo el dueño
+
 ### Usuario (`users`)
-Perfil de una cuenta registrada. Complementa a Supabase Auth: la autenticacion (email/password) vive en Auth y esta tabla guarda los datos de perfil y el rol.
+Perfil de una cuenta. La autenticacion vive en Supabase Auth; esta tabla guarda perfil y rol.
 
 | Campo | Descripcion |
 |---|---|
-| `id` | Identificador del usuario; es el mismo id de Supabase Auth |
+| `id` | Mismo id de Supabase Auth |
 | `firstname` | Nombre (obligatorio en el registro) |
 | `lastname` | Apellido (obligatorio en el registro) |
-| `role` | `user` (por defecto) o `admin`; nunca se toma de los datos enviados por el cliente |
-| `created_at` | Fecha de creacion |
-| `updated_at` | Fecha de ultima modificacion |
-| `_deleted` | Marca de borrado logico |
+| `role` | `user` (por defecto) o `admin` |
 
-* La fila se crea automaticamente al registrarse (trigger en la base)
-* Cada usuario ve y edita su propio perfil; solo un admin ve a todos los usuarios y cambia roles
-* Un usuario es dueño de sus archivos (relacion 1 a N con `FileIndex` mediante `user_id`)
+* RLS (excepcion a la convencion): cada usuario ve y edita su propio perfil; solo un admin ve a todos y cambia roles
 
 ### FileIndex (`files_index`)
-Indice SQL de los archivos (documentos e imagenes) subidos a Supabase Storage, bucket publico `files`. Cada fila representa un archivo; el contenido esta en el bucket y la fila guarda sus metadatos.
+Indice de los archivos del bucket `files`; la fila guarda los metadatos (ver [Storage](#storage)).
 
 | Campo | Descripcion |
 |---|---|
-| `id` | Identificador de la fila |
-| `user_id` | Usuario dueño del archivo (referencia a `users.id`) |
+| `id` | Identificador |
+| `user_id` | Dueño |
 | `path` | Ruta en el bucket, unica: `<userId>/<uuid>-<nombre>` |
-| `name` | Nombre original del archivo |
+| `name` | Nombre original |
 | `mime_type` | Tipo MIME (por ejemplo `image/png`, `application/pdf`) |
 | `size` | Tamaño en bytes |
-| `created_at` | Fecha de creacion |
-| `updated_at` | Fecha de ultima modificacion |
-| `_deleted` | Marca de borrado logico |
 
-* Se crea la fila al subir el archivo; si falla, el archivo se elimina del bucket
-* Al eliminar un archivo se borra del bucket y de `files_index` (borrado real)
-* Lectura publica (anonimos incluidos); crear, modificar y borrar solo lo puede hacer su dueño
-* La URL publica del archivo es permanente y se puede compartir
+* RLS de Storage: subir, modificar y borrar solo en la carpeta propia (`<userId>/`)
 
 ### Article (`articles`)
-Agrupa varios archivos (`FileIndex`) bajo un nombre, con fecha de expiracion y etiquetas.
+Agrupa archivos bajo un nombre, con expiracion, etiquetas y plantilla.
 
 | Campo | Descripcion |
 |---|---|
-| `id` | Identificador del articulo |
-| `user_id` | Usuario dueño del articulo (referencia a `users.id`) |
-| `name` | Nombre del articulo |
-| `expires_at` | Fecha de expiracion en milisegundos epoch; `null` = no expira |
-| `labels` | Etiquetas: array de strings (por defecto vacio) |
-| `template` | Texto multilinea de la plantilla del articulo (por defecto vacio) |
-| `created_at` | Fecha de creacion |
-| `updated_at` | Fecha de ultima modificacion |
-| `_deleted` | Marca de borrado logico |
+| `id` | Identificador |
+| `user_id` | Dueño |
+| `name` | Nombre |
+| `expires_at` | Expiracion en milisegundos epoch; `null` = no expira |
+| `labels` | Array de strings en MAYUSCULAS, sin vacios ni duplicados (por defecto vacio) |
+| `template` | Plantilla Liquid multilinea (por defecto vacia) |
 
-* Un articulo apunta a varios `FileIndex` mediante la tabla intermedia `article_files` (`article_id`, `file_id`, clave primaria compuesta); un archivo puede estar en varios articulos
-* Al borrar un articulo se borran sus vinculos, pero los archivos permanecen; al borrar un archivo se quita de los articulos
-* Politicas RLS: lectura publica (anonimos incluidos); crear, modificar y borrar solo lo puede hacer su dueño; solo se pueden vincular archivos propios
-* Cada articulo de la tabla de `/article` tiene un boton "Borrar" que pide confirmacion con un popup propio (no el nativo del navegador); al borrar un articulo se borra toda su informacion, incluidos sus archivos (del bucket y de `files_index`, borrado real), aunque el archivo tambien estuviera vinculado a otro articulo
-* Un articulo expirado (`expires_at` <= ahora) deja de listarse por defecto
-
+* Relacion N a N con `FileIndex` mediante `article_files` (`article_id`, `file_id`, clave primaria compuesta)
+* Solo se pueden vincular archivos propios
+* Expirado = `expires_at` <= ahora: no aparece en las listas publicas ni en `/articles/<id>`; en la gestion del dueño se muestra marcado hasta que la [Limpieza](#limpieza) lo borra
+* Al borrar un articulo se borra toda su informacion: vinculos y archivos (bucket y `files_index`, borrado real), aunque un archivo tambien estuviera vinculado a otro articulo

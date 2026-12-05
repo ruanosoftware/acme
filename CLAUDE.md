@@ -12,4 +12,4 @@
 
 ## Requerimientos
 
-- Usar docs/REQIREMENTS.md como fuente de verdad de requerimientos
+- Usar docs/REQUIREMENTS.md como fuente de verdad de requerimientos

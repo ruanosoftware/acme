@@ -62,7 +62,7 @@
 </script>
 
 {#if auth.session?.user.id === page.params.user}
-	<main class="p-4">
+	<main class="mx-auto max-w-5xl p-4">
 		<div class="mb-4 flex items-center justify-between gap-2">
 			<h1 class="text-xl font-semibold">Artículos</h1>
 			<button

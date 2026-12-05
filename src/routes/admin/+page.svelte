@@ -13,7 +13,7 @@
 </script>
 
 {#if auth.role === 'admin'}
-	<main class="p-4">
+	<main class="mx-auto max-w-5xl p-4">
 		<a class="text-blue-600 underline" href={resolve('/admin/users')}>Usuarios</a>
 	</main>
 {/if}
