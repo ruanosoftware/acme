@@ -43,7 +43,7 @@
 * Sin sesion, el header muestra el enlace "Entrar"
 * Existe la pagina `/article`, accesible solo con sesion iniciada (sin sesion se redirige a `/login`); muestra una tabla con los articulos del usuario (nombre, etiquetas, cantidad de archivos y expiracion; los expirados se marcan), con el boton "Crear Articulo" que navega a `/article/new` y enlace "Articulos" en el menu del header
 * Existe la pagina `/article/new` (misma proteccion que `/article`) con el formulario para crear un articulo: nombre (obligatorio), expiracion opcional (fecha y hora), etiquetas separadas por comas y archivos que se suben en el momento (se indexan en `files_index` al subirse); al guardar vuelve a `/article`
-* Existe la pagina `/article/<id>` (misma proteccion que `/article`; si el articulo no existe o no es del usuario vuelve a `/article`) para editar un articulo con el mismo formulario que `/article/new`, precargado; los archivos se pueden agregar y quitar, y al guardar los quitados se borran de verdad (bucket y `files_index`). Cada fila de la tabla de `/article` tiene un boton "Editar" que navega alli
+* Existe la pagina `/article/<id>` (misma proteccion que `/article`; si el articulo no existe o no es del usuario vuelve a `/article`) para editar un articulo con el mismo formulario que `/article/new`, precargado; ambos formularios incluyen un campo de texto multilinea (textarea) llamado "Plantilla", muy alto (60% del alto de pantalla), vinculado al campo `template` del articulo; los archivos se pueden agregar y quitar, y al guardar los quitados se borran de verdad (bucket y `files_index`). Cada fila de la tabla de `/article` tiene un boton "Editar" que navega alli
 * Existe una pagina temporal `/tmp` para probar la subida de archivos (se eliminara)
 
 
@@ -96,6 +96,7 @@ Agrupa varios archivos (`FileIndex`) bajo un nombre, con fecha de expiracion y e
 | `name` | Nombre del articulo |
 | `expires_at` | Fecha de expiracion en milisegundos epoch; `null` = no expira |
 | `labels` | Etiquetas: array de strings (por defecto vacio) |
+| `template` | Texto multilinea de la plantilla del articulo (por defecto vacio) |
 | `created_at` | Fecha de creacion |
 | `updated_at` | Fecha de ultima modificacion |
 | `_deleted` | Marca de borrado logico |

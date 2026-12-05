@@ -6,6 +6,7 @@ Al guardar vuelve a /article. -->
 	import { resolve } from '$app/paths';
 	import { Block, BlockTitle, Button, List, ListInput } from 'konsta/svelte';
 	import FileUploader from '#lib/components/shared/FileUploader.svelte';
+	import ConfirmDialog from '#lib/components/shared/ConfirmDialog.svelte';
 	import { createArticle, updateArticle, type Article } from './articles.ts';
 	import { removeFile, uploadFile } from '#lib/features/storage/storage.ts';
 
@@ -24,12 +25,16 @@ Al guardar vuelve a /article. -->
 	// svelte-ignore state_referenced_locally
 	let expires = $state(toLocalInput(article?.expires_at ?? null)); // vacío = no expira
 	// svelte-ignore state_referenced_locally
+	// svelte-ignore state_referenced_locally
+	let template = $state(article?.template ?? '');
+	// svelte-ignore state_referenced_locally
 	let labelsText = $state(article?.labels.join(', ') ?? '');
 	// svelte-ignore state_referenced_locally
 	let files = $state<FileItem[]>(
 		article?.files.map(({ id, path, name }) => ({ id, path, name })) ?? []
 	);
 	let removed = $state<FileItem[]>([]); // archivos quitados: se borran al guardar
+	let toRemove = $state<FileItem | null>(null); // archivo pendiente de confirmar en el popup
 	let busy = $state(false);
 	let error = $state('');
 
@@ -38,9 +43,12 @@ Al guardar vuelve a /article. -->
 		files.push({ id, path, name: file.name });
 	}
 
-	function remove(file: FileItem) {
+	function confirmRemove() {
+		if (!toRemove) return;
+		const file = toRemove;
 		files = files.filter((f) => f.id !== file.id);
 		removed.push(file);
+		toRemove = null;
 	}
 
 	async function submit(e: SubmitEvent) {
@@ -59,6 +67,7 @@ Al guardar vuelve a /article. -->
 							.filter(Boolean)
 					)
 				],
+				template,
 				fileIds: files.map((f) => f.id)
 			};
 			if (article) await updateArticle(article.id, values);
@@ -74,7 +83,7 @@ Al guardar vuelve a /article. -->
 	}
 </script>
 
-<form onsubmit={submit} class="mx-auto w-full max-w-md">
+<form onsubmit={submit} class="mx-auto w-full max-w-3xl">
 	<BlockTitle>{article ? 'Editar artículo' : 'Crear artículo'}</BlockTitle>
 	<List strongIos insetIos>
 		<ListInput label="Nombre" type="text" bind:value={name} required />
@@ -85,6 +94,7 @@ Al guardar vuelve a /article. -->
 			placeholder="separadas por comas"
 			bind:value={labelsText}
 		/>
+		<ListInput label="Plantilla" type="textarea" inputStyle="height: 60vh" bind:value={template} />
 	</List>
 	<Block class="space-y-2">
 		<FileUploader {onupload} label="Agregar archivo" />
@@ -92,7 +102,7 @@ Al guardar vuelve a /article. -->
 			{#each files as f (f.id)}
 				<li class="flex items-center justify-between gap-2">
 					<span class="truncate">{f.name}</span>
-					<button type="button" class="text-red-600" onclick={() => remove(f)}>Quitar</button>
+					<button type="button" class="text-red-600" onclick={() => (toRemove = f)}>Quitar</button>
 				</li>
 			{/each}
 		</ul>
@@ -100,3 +110,12 @@ Al guardar vuelve a /article. -->
 		<Button type="submit" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</Button>
 	</Block>
 </form>
+
+<ConfirmDialog
+	opened={toRemove !== null}
+	title="Quitar archivo"
+	message={`¿Seguro que quieres quitar "${toRemove?.name ?? ''}"? Se borrará del almacenamiento al guardar.`}
+	confirmLabel="Quitar"
+	onconfirm={confirmRemove}
+	oncancel={() => (toRemove = null)}
+/>

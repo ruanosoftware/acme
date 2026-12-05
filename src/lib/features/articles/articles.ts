@@ -1,4 +1,4 @@
-// Slice articles: un artículo (nombre, dueño, expiración en ms epoch, labels) que agrupa varios archivos de `files_index`
+// Slice articles: un artículo (nombre, dueño, expiración en ms epoch, labels, plantilla) que agrupa varios archivos de `files_index`
 // mediante la tabla intermedia `article_files`. Lectura pública; crear/editar/borrar solo su dueño (RLS). Solo online.
 import { supabase } from '#lib/shared/supabase.ts';
 import { removeFile, type FileRow } from '#lib/features/storage/storage.ts';
@@ -9,6 +9,7 @@ export type Article = {
 	name: string;
 	expires_at: number | null; // milisegundos epoch; null = no expira
 	labels: string[];
+	template: string; // texto de la plantilla
 	created_at: string;
 	files: FileRow[];
 };
@@ -17,11 +18,12 @@ export type ArticleInput = {
 	name: string;
 	expires_at?: number | null;
 	labels?: string[];
+	template?: string;
 	fileIds?: string[];
 };
 
 const COLUMNS =
-	'id, user_id, name, expires_at, labels, created_at, article_files(files_index(id, path, name, mime_type, size, created_at))';
+	'id, user_id, name, expires_at, labels, template, created_at, article_files(files_index(id, path, name, mime_type, size, created_at))';
 
 function check<T extends { error: { message: string } | null }>(res: T): T {
 	if (res.error) throw new Error(res.error.message);
@@ -54,7 +56,8 @@ export async function createArticle(input: ArticleInput): Promise<string> {
 				user_id: await userId(),
 				name: input.name,
 				expires_at: input.expires_at ?? null,
-				labels: input.labels ?? []
+				labels: input.labels ?? [],
+				template: input.template ?? ''
 			})
 			.select('id')
 			.single()
