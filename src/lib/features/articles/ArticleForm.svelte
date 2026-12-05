@@ -1,9 +1,10 @@
 <!-- Slice articles: formulario compartido para crear (sin `article`) o editar (con `article`) un artículo:
 nombre, expiración opcional, etiquetas separadas por comas y archivos (se suben al momento; los quitados se borran de verdad al guardar).
-Al guardar vuelve a /article. -->
+Al guardar vuelve a /user/<user>/article. -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { auth } from '#lib/features/auth/auth.svelte.ts';
 	import { Block, BlockTitle, Button, List, ListInput } from 'konsta/svelte';
 	import FileUploader from '#lib/components/shared/FileUploader.svelte';
 	import ConfirmDialog from '#lib/components/shared/ConfirmDialog.svelte';
@@ -74,7 +75,7 @@ Al guardar vuelve a /article. -->
 			else await createArticle(values);
 			// Ya desvinculados del artículo: se borran del bucket y de files_index.
 			for (const f of removed) await removeFile(f.path);
-			await goto(resolve('/article'));
+			await goto(resolve('/user/[user]/article', { user: auth.session!.user.id }));
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Error inesperado';
 		} finally {

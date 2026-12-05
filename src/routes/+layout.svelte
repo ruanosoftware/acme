@@ -5,6 +5,7 @@
 	import { App, Page, Navbar, Link } from 'konsta/svelte';
 	import { pwaInfo } from 'virtual:pwa-info';
 	import { onMount } from 'svelte';
+	import { resolve } from '$app/paths';
 	import { auth, initAuth, signOut } from '#lib/features/auth/auth.svelte.ts';
 	import AppFooter from '#lib/components/shared/AppFooter.svelte';
 	import HeaderMenu from '#lib/components/shared/HeaderMenu.svelte';
@@ -12,7 +13,7 @@
 	let { children }: LayoutProps = $props();
 
 	onMount(async () => {
-		initAuth();
+		void initAuth();
 		const { registerSW } = await import('virtual:pwa-register');
 		registerSW({ immediate: true });
 	});
@@ -29,13 +30,15 @@
 
 <App theme="material" safeAreas>
 	<Page>
-		<Navbar title="Acme">
+		<Navbar>
+			{#snippet title()}
+				<a href={resolve('/')}>Acme</a>
+			{/snippet}
 			{#snippet right()}
 				{#if auth.session}
 					<HeaderMenu
 						items={[
-							{ label: 'Artículos', href: '/article' },
-							{ label: 'Temp', href: '/tmp' },
+							{ label: 'Administra Artículos', href: `/user/${auth.session.user.id}/article` },
 							...(auth.role === 'admin' ? [{ label: 'Admin', href: '/admin' }] : [])
 						]}
 						onlogout={() => signOut()}

@@ -1,5 +1,6 @@
-<!-- Ruta /article: página protegida para usuarios con sesión (sin sesión redirige a /login). Tabla con los artículos del usuario. -->
+<!-- Ruta /user/<user>/article: página protegida solo para su dueño (el usuario de la ruta). Tabla con los artículos del usuario. -->
 <script lang="ts">
+	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import ConfirmDialog from '#lib/components/shared/ConfirmDialog.svelte';
@@ -15,14 +16,16 @@
 	let loading = $state(true);
 	let error = $state('');
 
-	// Redirige cuando ya se sabe si hay sesión.
+	// Redirige cuando ya se sabe quién es el usuario: sin sesión a /login, si no es el dueño de la ruta a /.
 	$effect(() => {
-		if (!auth.loading && !auth.session) void goto(resolve('/login'));
+		if (auth.loading) return;
+		if (!auth.session) void goto(resolve('/login'));
+		else if (auth.session.user.id !== page.params.user) void goto(resolve('/'));
 	});
 
 	// Carga los artículos del usuario (incluye los expirados) al haber sesión.
 	$effect(() => {
-		const userId = auth.session?.user.id;
+		const userId = auth.session?.user.id === page.params.user ? auth.session?.user.id : undefined;
 		if (!userId) return;
 		void load(userId);
 	});
@@ -58,14 +61,14 @@
 	const formatDate = (ms: number | null) => (ms === null ? '—' : new Date(ms).toLocaleString());
 </script>
 
-{#if auth.session}
+{#if auth.session?.user.id === page.params.user}
 	<main class="p-4">
 		<div class="mb-4 flex items-center justify-between gap-2">
 			<h1 class="text-xl font-semibold">Artículos</h1>
 			<button
 				type="button"
 				class="rounded border px-3 py-1 text-sm"
-				onclick={() => goto(resolve('/article/new'))}
+				onclick={() => goto(resolve('/user/[user]/article/new', { user: page.params.user! }))}
 			>
 				Crear Articulo
 			</button>
@@ -99,7 +102,13 @@
 								<button
 									type="button"
 									class="rounded border px-3 py-1"
-									onclick={() => goto(resolve('/article/[id]', { id: article.id }))}
+									onclick={() =>
+										goto(
+											resolve('/user/[user]/article/[id]', {
+												user: page.params.user!,
+												id: article.id
+											})
+										)}
 								>
 									Editar
 								</button>

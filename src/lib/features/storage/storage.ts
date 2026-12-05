@@ -63,6 +63,11 @@ export async function listFiles(): Promise<FileRow[]> {
 
 /** Borra el archivo del bucket y su fila del índice. */
 export async function removeFile(path: string) {
-	check(await supabase.storage.from(BUCKET).remove([path]));
+	const { data } = check(await supabase.storage.from(BUCKET).remove([path]));
+	// Storage no da error si RLS impide el borrado: devuelve una lista vacía.
+	if (!data?.length)
+		throw new Error(
+			`No se pudo borrar "${path}" del bucket (revisa las políticas de storage.objects).`
+		);
 	check(await supabase.from(INDEX_TABLE).delete().eq('path', path));
 }

@@ -1,5 +1,5 @@
-<!-- Ruta /article/<id>: página protegida (sin sesión redirige a /login) para editar un artículo propio.
-Si el artículo no existe o no es del usuario, vuelve a /article. -->
+<!-- Ruta /user/<user>/article/<id>: página protegida solo para su dueño (el usuario de la ruta) para editar un artículo propio.
+Si el artículo no existe o no es del usuario, vuelve a /user/<user>/article. -->
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
@@ -11,19 +11,21 @@ Si el artículo no existe o no es del usuario, vuelve a /article. -->
 	let article = $state<Article | null>(null);
 	let error = $state('');
 
-	// Redirige cuando ya se sabe si hay sesión.
+	// Redirige cuando ya se sabe quién es el usuario: sin sesión a /login, si no es el dueño de la ruta a /.
 	$effect(() => {
-		if (!auth.loading && !auth.session) void goto(resolve('/login'));
+		if (auth.loading) return;
+		if (!auth.session) void goto(resolve('/login'));
+		else if (auth.session.user.id !== page.params.user) void goto(resolve('/'));
 	});
 
 	// Carga el artículo al haber sesión.
 	$effect(() => {
-		const userId = auth.session?.user.id;
+		const userId = auth.session?.user.id === page.params.user ? auth.session?.user.id : undefined;
 		if (!userId) return;
 		getArticle(page.params.id!).then(
 			(a) => {
 				if (a && a.user_id === userId) article = a;
-				else void goto(resolve('/article'));
+				else void goto(resolve('/user/[user]/article', { user: page.params.user! }));
 			},
 			(e: Error) => (error = e.message)
 		);
