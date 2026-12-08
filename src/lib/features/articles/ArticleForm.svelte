@@ -1,15 +1,17 @@
 <!-- Slice articles: formulario compartido para crear (sin `article`) o editar (con `article`) un artículo:
-nombre, expiración opcional, etiquetas separadas por comas y archivos (se suben al momento; los quitados se borran de verdad al guardar).
+nombre, expiración opcional, etiquetas (pills) y archivos (se suben al momento; los quitados se borran de verdad al guardar).
 Al guardar vuelve a /user/<user>/article. -->
 <script lang="ts">
+	import ArticleFrame from '#lib/components/shared/ArticleFrame.svelte';
+	import ConfirmDialog from '#lib/components/shared/ConfirmDialog.svelte';
+	import FileUploader from '#lib/components/shared/FileUploader.svelte';
+	import TagInput from '#lib/components/shared/TagInput.svelte';
+	import { auth } from '#lib/features/auth/auth.svelte.ts';
+	import { removeFile, uploadFile } from '#lib/features/storage/storage.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { auth } from '#lib/features/auth/auth.svelte.ts';
-	import { Block, BlockTitle, Button, List, ListInput } from 'konsta/svelte';
-	import FileUploader from '#lib/components/shared/FileUploader.svelte';
-	import ConfirmDialog from '#lib/components/shared/ConfirmDialog.svelte';
-	import { createArticle, updateArticle, type Article } from './articles.ts';
-	import { removeFile, uploadFile } from '#lib/features/storage/storage.ts';
+	import { Block, BlockTitle, Button, Link, List, ListInput, Navbar, Popup } from 'konsta/svelte';
+	import { createArticle, renderArticle, updateArticle, type Article } from './articles.ts';
 
 	let { article }: { article?: Article } = $props();
 
@@ -26,16 +28,16 @@ Al guardar vuelve a /user/<user>/article. -->
 	// svelte-ignore state_referenced_locally
 	let expires = $state(toLocalInput(article?.expires_at ?? null)); // vacío = no expira
 	// svelte-ignore state_referenced_locally
-	// svelte-ignore state_referenced_locally
 	let template = $state(article?.template ?? '');
 	// svelte-ignore state_referenced_locally
-	let labelsText = $state(article?.labels.join(', ') ?? '');
+	let labels = $state<string[]>(article?.labels ?? []);
 	// svelte-ignore state_referenced_locally
 	let files = $state<FileItem[]>(
 		article?.files.map(({ id, path, name }) => ({ id, path, name })) ?? []
 	);
 	let removed = $state<FileItem[]>([]); // archivos quitados: se borran al guardar
 	let toRemove = $state<FileItem | null>(null); // archivo pendiente de confirmar en el popup
+	let preview = $state<{ html: string } | { error: string } | null>(null); // popup de previsualización
 	let busy = $state(false);
 	let error = $state('');
 
@@ -52,6 +54,23 @@ Al guardar vuelve a /user/<user>/article. -->
 		toRemove = null;
 	}
 
+	// Renderiza la plantilla con los valores actuales del formulario (aunque no estén guardados).
+	async function openPreview() {
+		try {
+			const html = await renderArticle({
+				...article,
+				name: name.trim(),
+				expires_at: expires ? new Date(expires).getTime() : null,
+				labels,
+				template,
+				files
+			});
+			preview = { html };
+		} catch (err) {
+			preview = { error: err instanceof Error ? err.message : 'Error inesperado' };
+		}
+	}
+
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();
 		busy = true;
@@ -60,14 +79,7 @@ Al guardar vuelve a /user/<user>/article. -->
 			const values = {
 				name: name.trim(),
 				expires_at: expires ? new Date(expires).getTime() : null,
-				labels: [
-					...new Set(
-						labelsText
-							.split(',')
-							.map((l) => l.trim())
-							.filter(Boolean)
-					)
-				],
+				labels,
 				template,
 				fileIds: files.map((f) => f.id)
 			};
@@ -89,12 +101,10 @@ Al guardar vuelve a /user/<user>/article. -->
 	<List strongIos insetIos>
 		<ListInput label="Nombre" type="text" bind:value={name} required />
 		<ListInput label="Expira (opcional)" type="datetime-local" bind:value={expires} />
-		<ListInput
-			label="Etiquetas"
-			type="text"
-			placeholder="separadas por comas"
-			bind:value={labelsText}
-		/>
+		<TagInput bind:tags={labels} />
+		<li class="px-4 pt-2">
+			<Button type="button" small tonal onclick={openPreview}>Previsualizar</Button>
+		</li>
 		<ListInput label="Plantilla" type="textarea" inputStyle="height: 60vh" bind:value={template} />
 	</List>
 	<Block class="space-y-2">
@@ -120,3 +130,23 @@ Al guardar vuelve a /user/<user>/article. -->
 	onconfirm={confirmRemove}
 	oncancel={() => (toRemove = null)}
 />
+
+<!-- Popup de pantalla completa (también en escritorio) con la plantilla renderizada. -->
+<Popup
+	opened={preview !== null}
+	class="md:h-screen! md:w-screen! md:rounded-none!"
+	onBackdropClick={() => (preview = null)}
+>
+	<Navbar title="Previsualización">
+		{#snippet right()}
+			<Link onclick={() => (preview = null)}>Cerrar</Link>
+		{/snippet}
+	</Navbar>
+	<div class="h-[calc(100%-var(--k-navbar-height,3rem))] overflow-auto p-4">
+		{#if preview && 'error' in preview}
+			<p class="text-red-600">{preview.error}</p>
+		{:else if preview}
+			<ArticleFrame html={preview.html} />
+		{/if}
+	</div>
+</Popup>

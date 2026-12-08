@@ -49,7 +49,9 @@ export async function updateMyProfile(values: { firstname: string; lastname: str
 export const USERS_PAGE_SIZE = 20;
 
 /** Solo admins: una página de usuarios (página base 0) y el total de usuarios. */
-export async function listUsersPage(page: number): Promise<{ users: UserProfile[]; total: number }> {
+export async function listUsersPage(
+	page: number
+): Promise<{ users: UserProfile[]; total: number }> {
 	const from = page * USERS_PAGE_SIZE;
 	const { data, count } = check(
 		await supabase

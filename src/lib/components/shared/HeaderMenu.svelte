@@ -1,6 +1,9 @@
 <!-- Menú desplegable del header (botón hamburguesa). Recibe los enlaces en `items` y una acción de cerrar sesión (onlogout). -->
 <script lang="ts">
-	let { items, onlogout }: { items: { label: string; href: string }[]; onlogout: () => unknown } =
+	import { resolve } from '$app/paths';
+	import type { Path } from '$app/types';
+
+	let { items, onlogout }: { items: { label: string; href: Path }[]; onlogout: () => unknown } =
 		$props();
 
 	let open = $state(false);
@@ -45,10 +48,10 @@
 			class="fixed z-50 flex min-w-40 flex-col rounded-lg bg-white py-1 text-black shadow-lg"
 		>
 			{#each items as item (item.href)}
-				<a class="px-4 py-2 hover:bg-gray-100" href={item.href}>{item.label}</a>
+				<a class="px-4 py-2 hover:bg-gray-100" href={resolve(item.href)}>{item.label}</a>
 			{/each}
 			<button type="button" class="px-4 py-2 text-left hover:bg-gray-100" onclick={onlogout}>
-				Cerrar sesión
+				Cerrar
 			</button>
 		</nav>
 	{/if}

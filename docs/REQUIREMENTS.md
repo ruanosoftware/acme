@@ -44,6 +44,7 @@
   * Etiquetas separadas por comas; al guardar se normalizan: se recortan espacios, se pasan a MAYUSCULAS, se descartan las vacias y se eliminan duplicados
   * Archivos: se suben en el momento (y se indexan en `files_index`); se pueden agregar y quitar
   * "Plantilla": textarea muy alta (60% del alto de pantalla) vinculada a `template`
+  * Boton "Previsualizar" encima de la plantilla: abre un popup de pantalla completa con la plantilla renderizada (Liquid) usando los valores actuales del formulario (aunque no esten guardados), igual que la vista publica (iframe con sandbox); si la plantilla tiene un error, se muestra el mensaje
 * Al guardar, los archivos quitados se borran de verdad (bucket y `files_index`) y se vuelve a `/user/<userId>/article`
 * Al salir del formulario sin guardar, los archivos subidos en esa edicion se borran (bucket y `files_index`); ver tambien [Limpieza](#limpieza)
 

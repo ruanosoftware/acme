@@ -1,7 +1,8 @@
 // Slice articles: un artículo (nombre, dueño, expiración en ms epoch, labels, plantilla) que agrupa varios archivos de `files_index`
 // mediante la tabla intermedia `article_files`. Lectura pública; crear/editar/borrar solo su dueño (RLS). Solo online.
 import { supabase } from '#lib/shared/supabase.ts';
-import { removeFile, type FileRow } from '#lib/features/storage/storage.ts';
+import { getFileUrl, removeFile, type FileRow } from '#lib/features/storage/storage.ts';
+import { render } from '#lib/shared/liquid.ts';
 
 export type Article = {
 	id: string;
@@ -45,6 +46,15 @@ function toArticle({ article_files, ...rest }: Row): Article {
 /** ¿El artículo ya expiró? (`expires_at` en ms epoch). */
 export function isExpired(article: Pick<Article, 'expires_at'>, now = Date.now()) {
 	return article.expires_at !== null && article.expires_at <= now;
+}
+
+/** Renderiza la plantilla Liquid con la variable `article` (sus campos y `files`, cada uno con su `url` pública). Sirve también para borradores sin guardar. */
+export function renderArticle<T extends { template: string; files: { path: string }[] }>(
+	article: T
+) {
+	return render(article.template, {
+		article: { ...article, files: article.files.map((f) => ({ ...f, url: getFileUrl(f.path) })) }
+	});
 }
 
 /** Crea un artículo con sus archivos vinculados y devuelve su id. */

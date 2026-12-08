@@ -2,6 +2,7 @@
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
+	import type { Path } from '$app/types';
 	import { App, Page, Navbar, Link } from 'konsta/svelte';
 	import { pwaInfo } from 'virtual:pwa-info';
 	import { onMount } from 'svelte';
@@ -38,8 +39,11 @@
 				{#if auth.session}
 					<HeaderMenu
 						items={[
-							{ label: 'Administra Artículos', href: `/user/${auth.session.user.id}/article` },
-							...(auth.role === 'admin' ? [{ label: 'Admin', href: '/admin' }] : [])
+							{
+								label: 'Administra Artículos',
+								href: `user/${auth.session.user.id}/article` as Path
+							},
+							...(auth.role === 'admin' ? [{ label: 'Admin', href: 'admin' as Path }] : [])
 						]}
 						onlogout={() => signOut()}
 					/>
