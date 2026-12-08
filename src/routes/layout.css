@@ -1,2 +1,7 @@
 @import 'tailwindcss';
 @import 'konsta/svelte/theme.css';
+
+/* Colores del tema: Konsta deriva toda su paleta (botones, enlaces, etc.) de --color-brand-primary. */
+@theme {
+	--color-brand-primary: #3f20df;
+}

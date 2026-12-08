@@ -4,6 +4,7 @@
 * El sitio es PWA y mobile first
 * El sitio se navega anonimamente por defecto; las paginas protegidas se indican explicitamente (ver [Paginas](#paginas))
 * La proteccion de paginas es de experiencia de usuario; la seguridad real de los datos la dan las politicas RLS
+* Tema (Konsta): el color principal es `#3f20df`; se ajusta en `src/routes/layout.css` (`--color-brand-primary`) y Konsta deriva el resto de la paleta
 
 ## Autenticacion y usuarios
 * Autenticacion por EMAIL/PASSWORD (Supabase Auth)
@@ -26,6 +27,7 @@
 | `/admin/users` | Igual que `/admin` | Igual que `/admin` | Tabla de usuarios |
 
 ### Header
+* Fondo del color principal del tema (`--color-brand-primary`) y texto blanco
 * Sin sesion muestra el enlace "Entrar"
 * Con sesion muestra un menu desplegable con: "Administra Articulos" (→ `/user/<userId>/article`), "Admin" (solo admins) y cerrar sesion
 
@@ -51,6 +53,7 @@
 ### Vista publica (`/articles/<id>`)
 * Renderiza `template` como plantilla Liquid, con la variable `article` (sus campos y `article.files`, cada uno con su `url` publica)
 * El HTML resultante (incluidos `<style>`, `<script>` e `<iframe>`) se muestra en un iframe con sandbox sin `allow-same-origin`: no accede a la sesion ni al almacenamiento de la app
+* Si quien ve el articulo es su autor (sesion iniciada y dueño del articulo), se muestra un boton "Editar" sobre el articulo (en la pagina, no dentro de `ArticleFrame`) que lleva al formulario de edicion; los demas usuarios no lo ven
 
 ### Administracion de usuarios (`/admin/users`)
 * Tabla con nombre, apellido y rol

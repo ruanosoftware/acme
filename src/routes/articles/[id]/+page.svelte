@@ -1,13 +1,17 @@
 <!-- Ruta /articles/<id>: página pública que renderiza la plantilla (Liquid) del artículo completa, incluyendo <style>, <script> e <iframe>.
 El HTML se muestra con ArticleFrame (iframe con sandbox, aislado de la sesión y del almacenamiento de la app).
-Si el artículo no existe o expiró muestra "Artículo no encontrado". -->
+Si el artículo no existe o expiró muestra "Artículo no encontrado". Si quien lo ve es su autor, muestra arriba un botón "Editar". -->
 <script lang="ts">
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
+	import { resolve } from '$app/paths';
+	import { Button } from 'konsta/svelte';
+	import { auth } from '#lib/features/auth/auth.svelte.ts';
 	import ArticleFrame from '#lib/components/shared/ArticleFrame.svelte';
 	import { getArticle, isExpired, renderArticle } from '#lib/features/articles/articles.ts';
 
 	let html = $state('');
+	let authorId = $state(''); // dueño del artículo, para mostrar "Editar" solo a él
 	let loading = $state(true);
 	let notFound = $state(false);
 	let error = $state('');
@@ -16,6 +20,7 @@ Si el artículo no existe o expiró muestra "Artículo no encontrado". -->
 		getArticle(page.params.id!)
 			.then(async (article) => {
 				if (!article || isExpired(article)) return (notFound = true);
+				authorId = article.user_id;
 				html = await renderArticle(article);
 			})
 			.catch((e: Error) => (error = e.message))
@@ -31,6 +36,29 @@ Si el artículo no existe o expiró muestra "Artículo no encontrado". -->
 	{:else if notFound}
 		<p>Artículo no encontrado.</p>
 	{:else}
+		{#if auth.session?.user.id === authorId}
+			<Button
+				small
+				tonal
+				class="mb-2 inline-flex w-auto items-center"
+				href={resolve('/user/[user]/article/[id]', { user: authorId, id: page.params.id! })}
+			>
+				<svg
+					class="mr-1 h-4 w-4"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="M12 20h9" />
+					<path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+				</svg>
+				Editar
+			</Button>
+		{/if}
 		<ArticleFrame {html} />
 	{/if}
 </main>

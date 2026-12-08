@@ -13,6 +13,15 @@
 
 	let { children }: LayoutProps = $props();
 
+	// Header con el color principal del tema y texto blanco. Konsta 5.6 lee la prop `color` como objeto en tiempo de ejecución
+	// pero la tipa como string, de ahí el cast.
+	const navbarColors = {
+		bgMaterial: 'bg-brand-primary',
+		bgIos: 'bg-brand-primary',
+		textMaterial: 'text-white',
+		textIos: 'text-white'
+	} as unknown as string;
+
 	onMount(async () => {
 		void initAuth();
 		const { registerSW } = await import('virtual:pwa-register');
@@ -31,7 +40,7 @@
 
 <App theme="material" safeAreas>
 	<Page>
-		<Navbar>
+		<Navbar color={navbarColors}>
 			{#snippet title()}
 				<a href={resolve('/')}>Acme</a>
 			{/snippet}
