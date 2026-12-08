@@ -2,7 +2,7 @@
 nombre, expiración opcional, etiquetas (pills) y archivos (se suben al momento; los quitados se borran de verdad al guardar).
 Al guardar vuelve a /user/<user>/article. -->
 <script lang="ts">
-	import ArticleFrame from '#lib/components/shared/ArticleFrame.svelte';
+	import TemplateEditor from '#lib/components/shared/TemplateEditor.svelte';
 	import ConfirmDialog from '#lib/components/shared/ConfirmDialog.svelte';
 	import FileUploader from '#lib/components/shared/FileUploader.svelte';
 	import TagInput from '#lib/components/shared/TagInput.svelte';
@@ -10,7 +10,7 @@ Al guardar vuelve a /user/<user>/article. -->
 	import { removeFile, uploadFile } from '#lib/features/storage/storage.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Block, BlockTitle, Button, Link, List, ListInput, Navbar, Popup } from 'konsta/svelte';
+	import { Block, BlockTitle, Button, List, ListInput } from 'konsta/svelte';
 	import { createArticle, renderArticle, updateArticle, type Article } from './articles.ts';
 
 	let { article }: { article?: Article } = $props();
@@ -37,7 +37,6 @@ Al guardar vuelve a /user/<user>/article. -->
 	);
 	let removed = $state<FileItem[]>([]); // archivos quitados: se borran al guardar
 	let toRemove = $state<FileItem | null>(null); // archivo pendiente de confirmar en el popup
-	let preview = $state<{ html: string } | { error: string } | null>(null); // popup de previsualización
 	let busy = $state(false);
 	let error = $state('');
 
@@ -52,23 +51,6 @@ Al guardar vuelve a /user/<user>/article. -->
 		files = files.filter((f) => f.id !== file.id);
 		removed.push(file);
 		toRemove = null;
-	}
-
-	// Renderiza la plantilla con los valores actuales del formulario (aunque no estén guardados).
-	async function openPreview() {
-		try {
-			const html = await renderArticle({
-				...article,
-				name: name.trim(),
-				expires_at: expires ? new Date(expires).getTime() : null,
-				labels,
-				template,
-				files
-			});
-			preview = { html };
-		} catch (err) {
-			preview = { error: err instanceof Error ? err.message : 'Error inesperado' };
-		}
 	}
 
 	async function submit(e: SubmitEvent) {
@@ -102,10 +84,18 @@ Al guardar vuelve a /user/<user>/article. -->
 		<ListInput label="Nombre" type="text" bind:value={name} required />
 		<ListInput label="Expira (opcional)" type="datetime-local" bind:value={expires} />
 		<TagInput bind:tags={labels} />
-		<li class="px-4 pt-2">
-			<Button type="button" small tonal onclick={openPreview}>Previsualizar</Button>
-		</li>
-		<ListInput label="Plantilla" type="textarea" inputStyle="height: 60vh" bind:value={template} />
+		<TemplateEditor
+			bind:value={template}
+			render={(t: string) =>
+				renderArticle({
+					...article,
+					name: name.trim(),
+					expires_at: expires ? new Date(expires).getTime() : null,
+					labels,
+					template: t,
+					files
+				})}
+		/>
 	</List>
 	<Block class="space-y-2">
 		<FileUploader {onupload} label="Agregar archivo" />
@@ -130,23 +120,3 @@ Al guardar vuelve a /user/<user>/article. -->
 	onconfirm={confirmRemove}
 	oncancel={() => (toRemove = null)}
 />
-
-<!-- Popup de pantalla completa (también en escritorio) con la plantilla renderizada. -->
-<Popup
-	opened={preview !== null}
-	class="md:h-screen! md:w-screen! md:rounded-none!"
-	onBackdropClick={() => (preview = null)}
->
-	<Navbar title="Previsualización">
-		{#snippet right()}
-			<Link onclick={() => (preview = null)}>Cerrar</Link>
-		{/snippet}
-	</Navbar>
-	<div class="h-[calc(100%-var(--k-navbar-height,3rem))] overflow-auto p-4">
-		{#if preview && 'error' in preview}
-			<p class="text-red-600">{preview.error}</p>
-		{:else if preview}
-			<ArticleFrame html={preview.html} />
-		{/if}
-	</div>
-</Popup>
