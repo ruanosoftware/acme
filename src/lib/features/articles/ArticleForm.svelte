@@ -32,6 +32,8 @@ Al guardar vuelve a /user/<user>/article. -->
 	// svelte-ignore state_referenced_locally
 	let labels = $state<string[]>(article?.labels ?? []);
 	// svelte-ignore state_referenced_locally
+	let type = $state(article?.type ?? ''); // vacío = sin tipo (null)
+	// svelte-ignore state_referenced_locally
 	let files = $state<FileItem[]>(
 		article?.files.map(({ id, path, name }) => ({ id, path, name })) ?? []
 	);
@@ -63,6 +65,7 @@ Al guardar vuelve a /user/<user>/article. -->
 				expires_at: expires ? new Date(expires).getTime() : null,
 				labels,
 				template,
+				type: type.trim() || null,
 				fileIds: files.map((f) => f.id)
 			};
 			if (article) await updateArticle(article.id, values);
@@ -82,6 +85,7 @@ Al guardar vuelve a /user/<user>/article. -->
 	<BlockTitle>{article ? 'Editar artículo' : 'Crear artículo'}</BlockTitle>
 	<List strongIos insetIos>
 		<ListInput label="Nombre" type="text" bind:value={name} required />
+		<ListInput label="Tipo (opcional)" type="text" bind:value={type} />
 		<ListInput label="Expira (opcional)" type="datetime-local" bind:value={expires} />
 		<TagInput bind:tags={labels} />
 		<TemplateEditor
@@ -92,6 +96,7 @@ Al guardar vuelve a /user/<user>/article. -->
 					name: name.trim(),
 					expires_at: expires ? new Date(expires).getTime() : null,
 					labels,
+					type: type.trim() || null,
 					template: t,
 					files
 				})}

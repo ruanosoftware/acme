@@ -42,6 +42,7 @@
 * El mismo formulario sirve para crear y para editar (precargado)
 * Campos:
   * Nombre (obligatorio)
+  * Tipo (opcional, texto libre; vacio se guarda como `null`)
   * Expiracion opcional (fecha y hora)
   * Etiquetas separadas por comas; al guardar se normalizan: se recortan espacios, se pasan a MAYUSCULAS, se descartan las vacias y se eliminan duplicados
   * Archivos: se suben en el momento (y se indexan en `files_index`); se pueden agregar y quitar
@@ -121,6 +122,7 @@ Agrupa archivos bajo un nombre, con expiracion, etiquetas y plantilla.
 | `expires_at` | Expiracion en milisegundos epoch; `null` = no expira |
 | `labels` | Array de strings en MAYUSCULAS, sin vacios ni duplicados (por defecto vacio) |
 | `template` | Plantilla Liquid multilinea (por defecto vacia) |
+| `type` | Texto libre opcional; `null` si no se indica |
 
 * Relacion N a N con `FileIndex` mediante `article_files` (`article_id`, `file_id`, clave primaria compuesta)
 * Solo se pueden vincular archivos propios

@@ -11,6 +11,7 @@ export type Article = {
 	expires_at: number | null; // milisegundos epoch; null = no expira
 	labels: string[];
 	template: string; // texto de la plantilla
+	type: string | null; // texto libre opcional
 	created_at: string;
 	files: FileRow[];
 };
@@ -20,11 +21,12 @@ export type ArticleInput = {
 	expires_at?: number | null;
 	labels?: string[];
 	template?: string;
+	type?: string | null;
 	fileIds?: string[];
 };
 
 const COLUMNS =
-	'id, user_id, name, expires_at, labels, template, created_at, article_files(files_index(id, path, name, mime_type, size, created_at))';
+	'id, user_id, name, expires_at, labels, template, type, created_at, article_files(files_index(id, path, name, mime_type, size, created_at))';
 
 function check<T extends { error: { message: string } | null }>(res: T): T {
 	if (res.error) throw new Error(res.error.message);
@@ -67,7 +69,8 @@ export async function createArticle(input: ArticleInput): Promise<string> {
 				name: input.name,
 				expires_at: input.expires_at ?? null,
 				labels: input.labels ?? [],
-				template: input.template ?? ''
+				template: input.template ?? '',
+				type: input.type ?? null
 			})
 			.select('id')
 			.single()
