@@ -33,5 +33,5 @@
 </script>
 
 <input bind:this={input} type="file" {accept} {onchange} hidden />
-<Button onclick={() => input.click()} disabled={busy}>{busy ? 'Subiendo…' : label}</Button>
+<Button type="button" onclick={() => input.click()} disabled={busy}>{busy ? 'Subiendo…' : label}</Button>
 {#if error}<p class="text-red-500">{error}</p>{/if}
