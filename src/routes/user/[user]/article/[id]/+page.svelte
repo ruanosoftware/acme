@@ -6,7 +6,9 @@ Si el artículo no existe o no es del usuario, vuelve a /user/<user>/article. --
 	import { resolve } from '$app/paths';
 	import { auth } from '#lib/features/auth/auth.svelte.ts';
 	import { getArticle, type Article } from '#lib/features/articles/articles.ts';
+	import Breadcrumb from '#lib/components/shared/Breadcrumb.svelte';
 	import ArticleForm from '#lib/features/articles/ArticleForm.svelte';
+	import ProductArticleForm from '#lib/features/articles/ProductArticleForm.svelte';
 
 	let article = $state<Article | null>(null);
 	let error = $state('');
@@ -35,5 +37,18 @@ Si el artículo no existe o no es del usuario, vuelve a /user/<user>/article. --
 {#if error}
 	<p class="p-4 text-red-600">{error}</p>
 {:else if article}
-	<ArticleForm {article} />
+	<div class="mx-auto w-full max-w-3xl px-4 pt-4">
+		<Breadcrumb
+			items={[
+				{ label: 'Inicio', href: resolve('/') },
+				{ label: 'Artículos', href: resolve('/user/[user]/article', { user: page.params.user! }) },
+				{ label: article.name }
+			]}
+		/>
+	</div>
+	{#if article.type === 'product'}
+		<ProductArticleForm {article} />
+	{:else}
+		<ArticleForm {article} />
+	{/if}
 {/if}

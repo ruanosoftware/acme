@@ -3,6 +3,9 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import Breadcrumb from '#lib/components/shared/Breadcrumb.svelte';
+	import DeleteButton from '#lib/components/shared/DeleteButton.svelte';
+	import EditButton from '#lib/components/shared/EditButton.svelte';
 	import ConfirmDialog from '#lib/components/shared/ConfirmDialog.svelte';
 	import { auth } from '#lib/features/auth/auth.svelte.ts';
 	import {
@@ -63,6 +66,7 @@
 
 {#if auth.session?.user.id === page.params.user}
 	<main class="mx-auto max-w-5xl p-4">
+		<Breadcrumb items={[{ label: 'Inicio', href: resolve('/') }, { label: 'Artículos' }]} />
 		<div class="mb-4 flex items-center justify-between gap-2">
 			<h1 class="text-xl font-semibold">Artículos</h1>
 			<button
@@ -99,9 +103,7 @@
 								{formatDate(article.expires_at)}{isExpired(article) ? ' (expirado)' : ''}
 							</td>
 							<td class="space-x-2 p-2 text-right">
-								<button
-									type="button"
-									class="rounded border px-3 py-1"
+								<EditButton
 									onclick={() =>
 										goto(
 											resolve('/user/[user]/article/[id]', {
@@ -109,16 +111,8 @@
 												id: article.id
 											})
 										)}
-								>
-									Editar
-								</button>
-								<button
-									type="button"
-									class="rounded border px-3 py-1 text-red-600"
-									onclick={() => (toDelete = article)}
-								>
-									Borrar
-								</button>
+								/>
+								<DeleteButton onclick={() => (toDelete = article)} />
 							</td>
 						</tr>
 					{:else}
