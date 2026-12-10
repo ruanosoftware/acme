@@ -89,20 +89,25 @@ export async function createArticle(input: ArticleInput): Promise<string> {
 	return id;
 }
 
-/** Actualiza los campos indicados; si se pasa `fileIds` reemplaza el conjunto completo de archivos. */
+/** Actualiza los campos indicados; si se pasa `fileIds` reemplaza el conjunto completo de archivos.
+ * Primero vincula los nuevos y después desvincula los que sobran: si algo falla a mitad, el artículo
+ * nunca queda sin los archivos que ya tenía (a lo sumo queda con alguno de más). */
 export async function updateArticle(id: string, input: Partial<ArticleInput>) {
 	const { fileIds, ...fields } = input;
 	if (Object.keys(fields).length)
 		check(await supabase.from('articles').update(fields).eq('id', id));
 	if (fileIds) {
-		check(await supabase.from('article_files').delete().eq('article_id', id));
 		if (fileIds.length) {
 			check(
-				await supabase
-					.from('article_files')
-					.insert(fileIds.map((file_id) => ({ article_id: id, file_id })))
+				await supabase.from('article_files').upsert(
+					fileIds.map((file_id) => ({ article_id: id, file_id })),
+					{ onConflict: 'article_id,file_id', ignoreDuplicates: true }
+				)
 			);
 		}
+		let unlink = supabase.from('article_files').delete().eq('article_id', id);
+		if (fileIds.length) unlink = unlink.not('file_id', 'in', `(${fileIds.join(',')})`);
+		check(await unlink);
 	}
 }
 
@@ -126,9 +131,22 @@ export async function getArticle(id: string): Promise<Article | null> {
 	return data ? toArticle(data as unknown as Row) : null;
 }
 
-/** Borra el artículo y toda su información: sus archivos (del bucket y de `files_index`) y sus vínculos. */
+/** Borra el artículo y toda su información: sus vínculos (en cascada) y sus archivos (del bucket y de `files_index`).
+ * Primero el artículo y después los archivos: si falla el borrado de alguno, queda huérfano y lo borra la Limpieza. */
 export async function removeArticle(id: string) {
 	const article = await getArticle(id);
-	for (const file of article?.files ?? []) await removeFile(file.path);
+	if (!article) return;
 	check(await supabase.from('articles').delete().eq('id', id));
+	const failed: string[] = [];
+	for (const file of article.files) {
+		try {
+			await removeFile(file.path);
+		} catch {
+			failed.push(file.name);
+		}
+	}
+	if (failed.length)
+		throw new Error(
+			`El artículo se borró, pero no se pudieron borrar estos archivos: ${failed.join(', ')}. Se borrarán en la limpieza.`
+		);
 }
