@@ -127,4 +127,4 @@ Agrupa archivos bajo un nombre, con expiracion, etiquetas y plantilla.
 * Relacion N a N con `FileIndex` mediante `article_files` (`article_id`, `file_id`, clave primaria compuesta)
 * Solo se pueden vincular archivos propios
 * Expirado = `expires_at` <= ahora: no aparece en las listas publicas ni en `/articles/<id>`; en la gestion del dueño se muestra marcado hasta que la [Limpieza](#limpieza) lo borra
-* Al borrar un articulo se borra toda su informacion: vinculos y archivos (bucket y `files_index`, borrado real), aunque un archivo tambien estuviera vinculado a otro articulo
+* **Requisito obligatorio:** al eliminar un articulo se deben eliminar todos los archivos pertenecientes al articulo (bucket y `files_index`, borrado real), ademas de sus vinculos, aunque un archivo tambien estuviera vinculado a otro articulo. Aplica al boton "Borrar" y a la [Limpieza](#limpieza) de expirados

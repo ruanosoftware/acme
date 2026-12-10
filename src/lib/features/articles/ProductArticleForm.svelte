@@ -1,5 +1,5 @@
 <!-- Slice articles: formulario para crear (sin `article`) o editar (con `article`) un producto: nombre, tipo, expiración opcional,
-etiquetas (pills), plantilla Liquid (switch Editar / Previsualizar), imagen "Vista 1" y archivos (se suben al momento; los quitados
+etiquetas (pills), plantilla Liquid (switch Editar / Previsualizar), imágenes "Vista 1-3" y archivos (se suben al momento; los quitados
 se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 <script lang="ts">
 	import ArticleFrame from '#lib/components/shared/ArticleFrame.svelte';
@@ -22,8 +22,8 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 	import { createArticle, renderArticle, updateArticle, type Article } from './articles.ts';
 	import { PRODUCT_TEMPLATE } from './templates.ts';
 
-	// La imagen "Vista 1" es un archivo más del artículo (article_files) cuyo nombre empieza con este prefijo; el template la busca por él.
-	const IMAGE_PREFIX = 'vista1-';
+	// Las imágenes "Vista 1-3" son archivos más del artículo (article_files) cuyo nombre empieza con el prefijo de su slot; el template las busca por él.
+	const IMAGE_PREFIXES = ['image1-', 'image2-', 'image3-'];
 	const IMAGE_TYPES = 'image/jpeg,image/png,image/webp,image/gif,image/avif';
 	const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
@@ -49,12 +49,12 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 	// svelte-ignore state_referenced_locally
 	let files = $state<FileItem[]>(
 		article?.files
-			.filter((f) => !f.name.startsWith(IMAGE_PREFIX))
+			.filter((f) => !IMAGE_PREFIXES.some((p) => f.name.startsWith(p)))
 			.map(({ id, path, name }) => ({ id, path, name })) ?? []
 	);
 	// svelte-ignore state_referenced_locally
-	let image = $state<FileItem | null>(
-		article?.files.find((f) => f.name.startsWith(IMAGE_PREFIX)) ?? null
+	let images = $state<(FileItem | null)[]>(
+		IMAGE_PREFIXES.map((prefix) => article?.files.find((f) => f.name.startsWith(prefix)) ?? null)
 	);
 	let removed = $state<FileItem[]>([]); // archivos quitados: se borran al guardar
 	let toRemove = $state<FileItem | null>(null); // archivo pendiente de confirmar en el popup
@@ -72,7 +72,7 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 		template,
 		type: type.trim() || null
 	});
-	const allFiles = () => (image ? [...files, image] : files); // archivos + imagen
+	const allFiles = () => [...files, ...images.filter((i) => i !== null)]; // archivos + imágenes
 
 	// En modo preview renderiza la plantilla con los valores actuales y se vuelve a renderizar si cambian.
 	$effect(() => {
@@ -92,19 +92,21 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 		files.push({ id, path, name: file.name });
 	}
 
-	// Sube la imagen con el prefijo en el nombre; la anterior (si había) se borra al guardar.
-	async function onuploadImage(file: File) {
+	// Sube la imagen del slot con su prefijo en el nombre; la anterior (si había) se borra al guardar.
+	async function onuploadImage(slot: number, file: File) {
 		if (file.size > IMAGE_MAX_BYTES) throw new Error('La imagen no puede superar 5 MB.');
 		const { id, path } = await uploadFile(
-			new File([file], IMAGE_PREFIX + file.name, { type: file.type })
+			new File([file], IMAGE_PREFIXES[slot] + file.name, { type: file.type })
 		);
-		if (image) removed.push(image);
-		image = { id, path, name: IMAGE_PREFIX + file.name };
+		const old = images[slot];
+		if (old) removed.push(old);
+		images[slot] = { id, path, name: IMAGE_PREFIXES[slot] + file.name };
 	}
 
-	function removeImage() {
-		if (image) removed.push(image);
-		image = null;
+	function removeImage(slot: number) {
+		const old = images[slot];
+		if (old) removed.push(old);
+		images[slot] = null;
 	}
 
 	function confirmRemove() {
@@ -174,27 +176,37 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 			</li>
 		{/if}
 	</List>
-	<Block class="space-y-2">
-		<div class="space-y-2">
-			<p class="text-sm font-semibold">Imagen del producto (Vista 1)</p>
-			{#if image}
-				<div class="flex items-center gap-3">
-					<img
-						src={getFileUrl(image.path)}
-						alt="Vista 1"
-						class="h-16 w-16 rounded border object-cover"
-					/>
-					<button type="button" class="text-sm text-red-600" onclick={removeImage}>
-						Quitar imagen
-					</button>
+	<BlockTitle>Imágenes</BlockTitle>
+	<Block class="space-y-4">
+		{#each images as image, i (i)}
+			<div class="space-y-2">
+				<div class="flex items-center justify-between gap-3">
+					<p class="text-sm font-semibold">Imagen del producto (Vista {i + 1})</p>
+					<div class="w-40 shrink-0">
+						<FileUploader
+							onupload={(file) => onuploadImage(i, file)}
+							accept={IMAGE_TYPES}
+							label={image ? 'Modificar' : 'Subir imagen'}
+						/>
+					</div>
 				</div>
-			{/if}
-			<FileUploader
-				onupload={onuploadImage}
-				accept={IMAGE_TYPES}
-				label={image ? 'Cambiar imagen' : 'Subir imagen'}
-			/>
-		</div>
+				{#if image}
+					<div class="flex items-center gap-3">
+						<img
+							src={getFileUrl(image.path)}
+							alt="Vista {i + 1}"
+							class="h-16 w-16 rounded border object-cover"
+						/>
+						<button type="button" class="text-sm text-red-600" onclick={() => removeImage(i)}>
+							Quitar imagen
+						</button>
+					</div>
+				{/if}
+			</div>
+		{/each}
+	</Block>
+	<BlockTitle>Archivos</BlockTitle>
+	<Block class="space-y-2">
 		<FileUploader {onupload} label="Agregar archivo" />
 		<ul class="space-y-1 text-sm">
 			{#each files as f (f.id)}

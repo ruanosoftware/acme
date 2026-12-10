@@ -15,7 +15,8 @@ export const PRODUCT_TEMPLATE = `{% assign price = 79.9 %}
   @media (min-width: 720px) { .pdp { grid-template-columns: 1fr 1fr; } }
   .gallery img { width: 100%; border-radius: 12px; display: block; }
   .thumbs { display: flex; gap: 8px; margin-top: 8px; }
-  .thumbs img { width: 64px; height: 64px; object-fit: cover; border: 1px solid #ddd; border-radius: 8px; }
+  .thumbs img { width: 64px; height: 64px; object-fit: cover; border: 2px solid #ddd; border-radius: 8px; cursor: pointer; }
+  .thumbs img.active { border-color: #111; }
   .brand { text-transform: uppercase; font-size: 12px; color: #666; letter-spacing: .05em; }
   h1 { margin: 4px 0 8px; font-size: 28px; }
   .price { font-size: 30px; font-weight: 600; }
@@ -32,13 +33,15 @@ export const PRODUCT_TEMPLATE = `{% assign price = 79.9 %}
 </style>
 
 <article class="pdp">
-  {% assign vista1 = article.files | where_exp: "f", "f.name contains 'vista1-'" | first %}
+  {% assign image1 = article.files | where_exp: "f", "f.name contains 'image1-'" | first %}
+  {% assign image2 = article.files | where_exp: "f", "f.name contains 'image2-'" | first %}
+  {% assign image3 = article.files | where_exp: "f", "f.name contains 'image3-'" | first %}
   <div class="gallery">
-    <img src="{% if vista1 %}{{ vista1.url }}{% else %}https://placehold.co/600x600?text={{ article.name | url_encode }}{% endif %}" alt="{{ article.name }}">
+    <img id="main-img" src="{% if image1 %}{{ image1.url }}{% else %}https://placehold.co/600x600?text={{ article.name | url_encode }}{% endif %}" alt="{{ article.name }}">
     <div class="thumbs">
-      <img src="{% if vista1 %}{{ vista1.url }}{% else %}https://placehold.co/200x200?text=1{% endif %}" alt="Vista 1">
-      <img src="https://placehold.co/200x200?text=2" alt="Vista 2">
-      <img src="https://placehold.co/200x200?text=3" alt="Vista 3">
+      <img class="active" onclick="document.getElementById('main-img').src=this.src;document.querySelectorAll('.thumbs img').forEach(function(i){i.classList.remove('active')});this.classList.add('active')" src="{% if image1 %}{{ image1.url }}{% else %}https://placehold.co/200x200?text=1{% endif %}" alt="Vista 1">
+      <img onclick="document.getElementById('main-img').src=this.src;document.querySelectorAll('.thumbs img').forEach(function(i){i.classList.remove('active')});this.classList.add('active')" src="{% if image2 %}{{ image2.url }}{% else %}https://placehold.co/200x200?text=2{% endif %}" alt="Vista 2">
+      <img onclick="document.getElementById('main-img').src=this.src;document.querySelectorAll('.thumbs img').forEach(function(i){i.classList.remove('active')});this.classList.add('active')" src="{% if image3 %}{{ image3.url }}{% else %}https://placehold.co/200x200?text=3{% endif %}" alt="Vista 3">
     </div>
   </div>
 
