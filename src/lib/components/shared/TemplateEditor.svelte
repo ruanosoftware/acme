@@ -56,7 +56,7 @@ Va dentro de un <List> de Konsta (renderiza dos <li>). `value` es bindable; `ren
 				{#if preview && 'error' in preview}
 					<p class="text-red-600">{preview.error}</p>
 				{:else if preview}
-					<ArticleFrame html={preview.html} />
+					<ArticleFrame html={preview.html} showLoader={false} />
 				{/if}
 			</div>
 		</div>

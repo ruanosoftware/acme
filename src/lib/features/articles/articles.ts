@@ -1,4 +1,4 @@
-// Slice articles: un artículo (nombre, dueño, expiración en ms epoch, labels, plantilla) que agrupa varios archivos de `files_index`
+// Slice articles: un artículo (nombre, dueño, expiración en ms epoch, labels, fields, plantilla) que agrupa varios archivos de `files_index`
 // mediante la tabla intermedia `article_files`. Lectura pública; crear/editar/borrar solo su dueño (RLS). Solo online.
 import { supabase } from '#lib/shared/supabase.ts';
 import { getFileUrl, removeFile, type FileRow } from '#lib/features/storage/storage.ts';
@@ -10,6 +10,7 @@ export type Article = {
 	name: string;
 	expires_at: number | null; // milisegundos epoch; null = no expira
 	labels: string[];
+	fields: string[]; // valores dinámicos que usa la plantilla (`article.fields[0]`, …)
 	template: string; // texto de la plantilla
 	type: string | null; // texto libre opcional
 	created_at: string;
@@ -20,13 +21,14 @@ export type ArticleInput = {
 	name: string;
 	expires_at?: number | null;
 	labels?: string[];
+	fields?: string[];
 	template?: string;
 	type?: string | null;
 	fileIds?: string[];
 };
 
 const COLUMNS =
-	'id, user_id, name, expires_at, labels, template, type, created_at, article_files(files_index(id, path, name, mime_type, size, created_at))';
+	'id, user_id, name, expires_at, labels, fields, template, type, created_at, article_files(files_index(id, path, name, mime_type, size, created_at))';
 
 function check<T extends { error: { message: string } | null }>(res: T): T {
 	if (res.error) throw new Error(res.error.message);
@@ -43,6 +45,11 @@ type Row = Omit<Article, 'files'> & { article_files: { files_index: FileRow | nu
 
 function toArticle({ article_files, ...rest }: Row): Article {
 	return { ...rest, files: article_files.flatMap((l) => (l.files_index ? [l.files_index] : [])) };
+}
+
+/** Normaliza `fields`: recorta espacios en los extremos y descarta los vacíos (conserva orden, mayúsculas y repetidos). */
+export function normalizeFields(fields: string[]) {
+	return fields.map((f) => f.trim()).filter(Boolean);
 }
 
 /** ¿El artículo ya expiró? (`expires_at` en ms epoch). */
@@ -69,6 +76,7 @@ export async function createArticle(input: ArticleInput): Promise<string> {
 				name: input.name,
 				expires_at: input.expires_at ?? null,
 				labels: input.labels ?? [],
+				fields: normalizeFields(input.fields ?? []),
 				template: input.template ?? '',
 				type: input.type ?? null
 			})
@@ -93,9 +101,10 @@ export async function createArticle(input: ArticleInput): Promise<string> {
  * Primero vincula los nuevos y después desvincula los que sobran: si algo falla a mitad, el artículo
  * nunca queda sin los archivos que ya tenía (a lo sumo queda con alguno de más). */
 export async function updateArticle(id: string, input: Partial<ArticleInput>) {
-	const { fileIds, ...fields } = input;
-	if (Object.keys(fields).length)
-		check(await supabase.from('articles').update(fields).eq('id', id));
+	const { fileIds, ...columns } = input;
+	if (columns.fields) columns.fields = normalizeFields(columns.fields);
+	if (Object.keys(columns).length)
+		check(await supabase.from('articles').update(columns).eq('id', id));
 	if (fileIds) {
 		if (fileIds.length) {
 			check(

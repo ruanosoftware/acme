@@ -1,17 +1,24 @@
 <!-- Slice articles: formulario compartido para crear (sin `article`) o editar (con `article`) un artículo:
-nombre, expiración opcional, etiquetas (pills) y archivos (se suben al momento; los quitados se borran de verdad al guardar).
+nombre, expiración opcional, etiquetas (pills), campos dinámicos de la plantilla (`fields`) y archivos (se suben al momento; los quitados se borran de verdad al guardar).
 Al guardar vuelve a /user/<user>/article. -->
 <script lang="ts">
 	import TemplateEditor from '#lib/components/shared/TemplateEditor.svelte';
 	import ConfirmDialog from '#lib/components/shared/ConfirmDialog.svelte';
 	import FileUploader from '#lib/components/shared/FileUploader.svelte';
 	import TagInput from '#lib/components/shared/TagInput.svelte';
+	import StringListInput from '#lib/components/shared/StringListInput.svelte';
 	import { auth } from '#lib/features/auth/auth.svelte.ts';
 	import { removeFile, uploadFile } from '#lib/features/storage/storage.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { Block, BlockTitle, Button, List, ListInput } from 'konsta/svelte';
-	import { createArticle, renderArticle, updateArticle, type Article } from './articles.ts';
+	import {
+		createArticle,
+		normalizeFields,
+		renderArticle,
+		updateArticle,
+		type Article
+	} from './articles.ts';
 
 	let { article }: { article?: Article } = $props();
 
@@ -31,6 +38,8 @@ Al guardar vuelve a /user/<user>/article. -->
 	let template = $state(article?.template ?? '');
 	// svelte-ignore state_referenced_locally
 	let labels = $state<string[]>(article?.labels ?? []);
+	// svelte-ignore state_referenced_locally
+	let fields = $state<string[]>([...(article?.fields ?? [])]);
 	// svelte-ignore state_referenced_locally
 	let type = $state(article?.type ?? ''); // vacío = sin tipo (null)
 	// svelte-ignore state_referenced_locally
@@ -64,6 +73,7 @@ Al guardar vuelve a /user/<user>/article. -->
 				name: name.trim(),
 				expires_at: expires ? new Date(expires).getTime() : null,
 				labels,
+				fields: normalizeFields(fields),
 				template,
 				type: type.trim() || null,
 				fileIds: files.map((f) => f.id)
@@ -88,6 +98,7 @@ Al guardar vuelve a /user/<user>/article. -->
 		<ListInput label="Tipo (opcional)" type="text" bind:value={type} />
 		<ListInput label="Expira (opcional)" type="datetime-local" bind:value={expires} />
 		<TagInput bind:tags={labels} />
+		<StringListInput bind:values={fields} />
 		<TemplateEditor
 			bind:value={template}
 			render={(t: string) =>
@@ -96,6 +107,7 @@ Al guardar vuelve a /user/<user>/article. -->
 					name: name.trim(),
 					expires_at: expires ? new Date(expires).getTime() : null,
 					labels,
+					fields: normalizeFields(fields),
 					type: type.trim() || null,
 					template: t,
 					files

@@ -1,11 +1,12 @@
 <!-- Slice articles: formulario para crear (sin `article`) o editar (con `article`) un producto: nombre, tipo, expiración opcional,
-etiquetas (pills), plantilla Liquid (switch Editar / Previsualizar), imágenes "Vista 1-3" y archivos (se suben al momento; los quitados
+etiquetas (pills), campos dinámicos de la plantilla (`fields`), plantilla Liquid (switch Editar / Previsualizar), imágenes "Vista 1-3" y archivos (se suben al momento; los quitados
 se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 <script lang="ts">
 	import ArticleFrame from '#lib/components/shared/ArticleFrame.svelte';
 	import ConfirmDialog from '#lib/components/shared/ConfirmDialog.svelte';
 	import FileUploader from '#lib/components/shared/FileUploader.svelte';
 	import TagInput from '#lib/components/shared/TagInput.svelte';
+	import StringListInput from '#lib/components/shared/StringListInput.svelte';
 	import { auth } from '#lib/features/auth/auth.svelte.ts';
 	import { getFileUrl, removeFile, uploadFile } from '#lib/features/storage/storage.ts';
 	import { goto } from '$app/navigation';
@@ -19,7 +20,13 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 		Segmented,
 		SegmentedButton
 	} from 'konsta/svelte';
-	import { createArticle, renderArticle, updateArticle, type Article } from './articles.ts';
+	import {
+		createArticle,
+		normalizeFields,
+		renderArticle,
+		updateArticle,
+		type Article
+	} from './articles.ts';
 	import { PRODUCT_TEMPLATE } from './templates.ts';
 
 	// Las imágenes "Vista 1-3" son archivos más del artículo (article_files) cuyo nombre empieza con el prefijo de su slot; el template las busca por él.
@@ -45,6 +52,8 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 	// svelte-ignore state_referenced_locally
 	let labels = $state<string[]>(article?.labels ?? []);
 	// svelte-ignore state_referenced_locally
+	let fields = $state<string[]>([...(article?.fields ?? [])]);
+	// svelte-ignore state_referenced_locally
 	let type = $state(article?.type ?? ''); // vacío = sin tipo (null)
 	// svelte-ignore state_referenced_locally
 	let files = $state<FileItem[]>(
@@ -65,10 +74,11 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 	let preview = $state<{ html: string } | { error: string } | null>(null);
 
 	// Campos del artículo según el estado actual del formulario (también sin guardar).
-	const fields = () => ({
+	const values = () => ({
 		name: name.trim(),
 		expires_at: expires ? new Date(expires).getTime() : null,
 		labels,
+		fields: normalizeFields(fields),
 		template,
 		type: type.trim() || null
 	});
@@ -77,7 +87,7 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 	// En modo preview renderiza la plantilla con los valores actuales y se vuelve a renderizar si cambian.
 	$effect(() => {
 		if (mode !== 'preview') return;
-		const draft = $state.snapshot({ ...article, ...fields(), files: allFiles() });
+		const draft = $state.snapshot({ ...article, ...values(), files: allFiles() });
 		let stale = false;
 		renderArticle(draft).then(
 			(html) => !stale && (preview = { html }),
@@ -122,9 +132,9 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 		busy = true;
 		error = '';
 		try {
-			const values = { ...fields(), fileIds: allFiles().map((f) => f.id) };
-			if (article) await updateArticle(article.id, values);
-			else await createArticle(values);
+			const input = { ...values(), fileIds: allFiles().map((f) => f.id) };
+			if (article) await updateArticle(article.id, input);
+			else await createArticle(input);
 			// Ya desvinculados del artículo: se borran del bucket y de files_index.
 			for (const f of removed) await removeFile(f.path);
 			await goto(resolve('/user/[user]/article', { user: auth.session!.user.id }));
@@ -143,6 +153,7 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 		<ListInput label="Tipo (opcional)" type="text" bind:value={type} />
 		<ListInput label="Expira (opcional)" type="datetime-local" bind:value={expires} />
 		<TagInput bind:tags={labels} />
+		<StringListInput bind:values={fields} />
 		<li class="px-4 pt-2">
 			<Segmented strong>
 				<SegmentedButton type="button" active={mode === 'edit'} onclick={() => (mode = 'edit')}>
@@ -169,7 +180,7 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 				{#if preview && 'error' in preview}
 					<p class="text-red-600">{preview.error}</p>
 				{:else if preview}
-					<ArticleFrame html={preview.html} />
+					<ArticleFrame html={preview.html} showLoader={false} />
 				{:else}
 					<p class="text-sm">Cargando…</p>
 				{/if}
@@ -184,6 +195,7 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 					<p class="text-sm font-semibold">Imagen del producto (Vista {i + 1})</p>
 					<div class="w-40 shrink-0">
 						<FileUploader
+							// eslint-disable-next-line @typescript-eslint/no-unsafe-argument
 							onupload={(file) => onuploadImage(i, file)}
 							accept={IMAGE_TYPES}
 							label={image ? 'Modificar' : 'Subir imagen'}

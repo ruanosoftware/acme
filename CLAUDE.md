@@ -12,4 +12,5 @@
 
 ## Requerimientos
 
-- Usar docs/REQUIREMENTS.md como fuente de verdad de requerimientos
+- Usar docs/REQUIREMENTS.md como fuente de verdad de los requerimientos de negocio (el "que")
+- Usar docs/IMPLEMENTATION.md como fuente de verdad de las decisiones tecnicas (el "como")
