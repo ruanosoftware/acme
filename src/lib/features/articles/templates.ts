@@ -47,7 +47,7 @@ export const PRODUCT_TEMPLATE = `{% assign price = 79.9 %}
 
   <div>
     <p class="brand">{{ brand }}</p>
-    <h1>{{ article.name }}</h1>
+    <h1>{{ article.fields[0] | default: article.name }}</h1>
     <p>⭐ {{ rating }} · publicado el {{ article.created_at | date: "%d/%m/%Y" }}</p>
 
     <p class="price">

@@ -6,7 +6,6 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 	import ConfirmDialog from '#lib/components/shared/ConfirmDialog.svelte';
 	import FileUploader from '#lib/components/shared/FileUploader.svelte';
 	import TagInput from '#lib/components/shared/TagInput.svelte';
-	import StringListInput from '#lib/components/shared/StringListInput.svelte';
 	import { auth } from '#lib/features/auth/auth.svelte.ts';
 	import { getFileUrl, removeFile, uploadFile } from '#lib/features/storage/storage.ts';
 	import { goto } from '$app/navigation';
@@ -52,7 +51,9 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 	// svelte-ignore state_referenced_locally
 	let labels = $state<string[]>(article?.labels ?? []);
 	// svelte-ignore state_referenced_locally
-	let fields = $state<string[]>([...(article?.fields ?? [])]);
+	let title = $state(article?.fields?.[0] ?? ''); // fields[0]
+	// svelte-ignore state_referenced_locally
+	const otherFields = article?.fields?.slice(1) ?? []; // fields[1..]: no se editan aquí, se conservan
 	// svelte-ignore state_referenced_locally
 	let type = $state(article?.type ?? ''); // vacío = sin tipo (null)
 	// svelte-ignore state_referenced_locally
@@ -61,8 +62,7 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 			.filter((f) => !IMAGE_PREFIXES.some((p) => f.name.startsWith(p)))
 			.map(({ id, path, name }) => ({ id, path, name })) ?? []
 	);
-	// svelte-ignore state_referenced_locally
-	let images = $state<(FileItem | null)[]>(
+	let images =$state<(FileItem | null)[]>(
 		IMAGE_PREFIXES.map((prefix) => article?.files.find((f) => f.name.startsWith(prefix)) ?? null)
 	);
 	let removed = $state<FileItem[]>([]); // archivos quitados: se borran al guardar
@@ -78,7 +78,7 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 		name: name.trim(),
 		expires_at: expires ? new Date(expires).getTime() : null,
 		labels,
-		fields: normalizeFields(fields),
+		fields: normalizeFields([title, ...otherFields]),
 		template,
 		type: type.trim() || null
 	});
@@ -153,7 +153,7 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 		<ListInput label="Tipo (opcional)" type="text" bind:value={type} />
 		<ListInput label="Expira (opcional)" type="datetime-local" bind:value={expires} />
 		<TagInput bind:tags={labels} />
-		<StringListInput bind:values={fields} />
+		<ListInput label="Título" type="text" bind:value={title} />
 		<li class="px-4 pt-2">
 			<Segmented strong>
 				<SegmentedButton type="button" active={mode === 'edit'} onclick={() => (mode = 'edit')}>
@@ -195,8 +195,7 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 					<p class="text-sm font-semibold">Imagen del producto (Vista {i + 1})</p>
 					<div class="w-40 shrink-0">
 						<FileUploader
-							// eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-							onupload={(file) => onuploadImage(i, file)}
+							onupload={(file: File) => onuploadImage(i, file)}
 							accept={IMAGE_TYPES}
 							label={image ? 'Modificar' : 'Subir imagen'}
 						/>
