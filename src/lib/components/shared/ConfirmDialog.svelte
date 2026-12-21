@@ -30,8 +30,10 @@ Se muestra con `opened`; llama a `onconfirm` o `oncancel` (también al pulsar el
 <Dialog {opened} title={titleText} onBackdropClick={() => !busy && oncancel()}>
 	{message}
 	{#snippet buttons()}
-		<DialogButton onclick={oncancel} disabled={busy}>{cancelLabel}</DialogButton>
-		<DialogButton strong class="text-red-600" onclick={onconfirm} disabled={busy}>
+		<DialogButton class="text-primary-700" onclick={oncancel} disabled={busy}>
+			{cancelLabel}
+		</DialogButton>
+		<DialogButton strong class="text-danger" onclick={onconfirm} disabled={busy}>
 			{busy ? 'Borrando…' : confirmLabel}
 		</DialogButton>
 	{/snippet}

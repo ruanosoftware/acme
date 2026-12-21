@@ -1,6 +1,6 @@
 <!-- Componente reutilizable: selector de archivo con icono de subida (SVG inline), estado de subida y error. Recibe la función que sube (onupload). -->
 <script lang="ts">
-	import { Button } from 'konsta/svelte';
+	import Button from '#lib/components/shared/AppButton.svelte';
 
 	let {
 		onupload,
@@ -53,4 +53,4 @@
 		{busy ? 'Subiendo…' : label}
 	</span>
 </Button>
-{#if error}<p class="text-red-500">{error}</p>{/if}
+{#if error}<p class="text-danger">{error}</p>{/if}

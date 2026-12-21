@@ -10,15 +10,8 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 	import { getFileUrl, removeFile, uploadFile } from '#lib/features/storage/storage.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import {
-		Block,
-		BlockTitle,
-		Button,
-		List,
-		ListInput,
-		Segmented,
-		SegmentedButton
-	} from 'konsta/svelte';
+	import { Block, BlockTitle, List, ListInput, Segmented, SegmentedButton } from 'konsta/svelte';
+	import Button from '#lib/components/shared/AppButton.svelte';
 	import {
 		createArticle,
 		normalizeFields,
@@ -62,7 +55,7 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 			.filter((f) => !IMAGE_PREFIXES.some((p) => f.name.startsWith(p)))
 			.map(({ id, path, name }) => ({ id, path, name })) ?? []
 	);
-	let images =$state<(FileItem | null)[]>(
+	let images = $state<(FileItem | null)[]>(
 		IMAGE_PREFIXES.map((prefix) => article?.files.find((f) => f.name.startsWith(prefix)) ?? null)
 	);
 	let removed = $state<FileItem[]>([]); // archivos quitados: se borran al guardar
@@ -70,7 +63,7 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 	let busy = $state(false);
 	let error = $state('');
 
-	let mode = $state<'edit' | 'preview'>('edit'); // switch de la plantilla: texto o renderizada
+	let mode = $state<'edit' | 'preview'>('preview'); // switch de la plantilla: texto o renderizada
 	let preview = $state<{ html: string } | { error: string } | null>(null);
 
 	// Campos del artículo según el estado actual del formulario (también sin guardar).
@@ -156,15 +149,15 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 		<ListInput label="Título" type="text" bind:value={title} />
 		<li class="px-4 pt-2">
 			<Segmented strong>
-				<SegmentedButton type="button" active={mode === 'edit'} onclick={() => (mode = 'edit')}>
-					Editar
-				</SegmentedButton>
 				<SegmentedButton
 					type="button"
 					active={mode === 'preview'}
 					onclick={() => (mode = 'preview')}
 				>
 					Previsualizar
+				</SegmentedButton>
+				<SegmentedButton type="button" active={mode === 'edit'} onclick={() => (mode = 'edit')}>
+					Editar
 				</SegmentedButton>
 			</Segmented>
 		</li>
@@ -178,7 +171,7 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 		{:else}
 			<li class="px-4 py-2">
 				{#if preview && 'error' in preview}
-					<p class="text-red-600">{preview.error}</p>
+					<p class="text-danger">{preview.error}</p>
 				{:else if preview}
 					<ArticleFrame html={preview.html} showLoader={false} />
 				{:else}
@@ -208,7 +201,7 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 							alt="Vista {i + 1}"
 							class="h-16 w-16 rounded border object-cover"
 						/>
-						<button type="button" class="text-sm text-red-600" onclick={() => removeImage(i)}>
+						<button type="button" class="text-sm text-danger" onclick={() => removeImage(i)}>
 							Quitar imagen
 						</button>
 					</div>
@@ -223,11 +216,11 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 			{#each files as f (f.id)}
 				<li class="flex items-center justify-between gap-2">
 					<span class="truncate">{f.name}</span>
-					<button type="button" class="text-red-600" onclick={() => (toRemove = f)}>Quitar</button>
+					<button type="button" class="text-danger" onclick={() => (toRemove = f)}>Quitar</button>
 				</li>
 			{/each}
 		</ul>
-		{#if error}<p class="text-red-500">{error}</p>{/if}
+		{#if error}<p class="text-danger">{error}</p>{/if}
 		<Button type="submit" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</Button>
 	</Block>
 </form>

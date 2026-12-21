@@ -1,7 +1,49 @@
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/space-grotesk/600.css';
 @import 'tailwindcss';
 @import 'konsta/svelte/theme.css';
 
-/* Colores del tema: Konsta deriva toda su paleta (botones, enlaces, etc.) de --color-brand-primary. */
+/* Paleta de la app (fuente: docs/paleta-colores.md). Usar solo estos tokens, no los colores por defecto de Tailwind.
+   Konsta deriva toda su paleta (botones, enlaces, etc.) de --color-brand-primary, que es el naranja primario (tono 700: texto blanco legible). */
 @theme {
-	--color-brand-primary: #3f20df;
+	--color-brand-primary: #c2410c;
+
+	--color-primary-50: #fff1e8;
+	--color-primary-300: #ffb27a;
+	--color-primary-500: #ff7a1a;
+	--color-primary-700: #c2410c;
+
+	--color-secondary-50: #eaf2ff;
+	--color-secondary-300: #7fb0ff;
+	--color-secondary-500: #2563eb;
+	--color-secondary-700: #1e40af;
+
+	--color-tertiary-50: #f3eeff;
+	--color-tertiary-300: #b79cff;
+	--color-tertiary-500: #7c3aed;
+	--color-tertiary-700: #5b21b6;
+
+	--color-bg: #ffffff;
+	--color-surface: #ffffff;
+	--color-border: #ece8f2;
+	--color-ink: #1c1730;
+	--color-ink-muted: #6b6680;
+
+	/* Fuentes (autoalojadas con @fontsource): cuerpo y títulos */
+	--font-sans: 'Inter', system-ui, sans-serif;
+	--font-display: 'Space Grotesk', 'Inter', sans-serif;
+
+	/* Estados semánticos (aparte de la marca, según la paleta) */
+	--color-danger: #dc2626;
+	--color-success: #15803d;
+}
+
+@layer base {
+	body {
+		background-color: var(--color-bg);
+		color: var(--color-ink);
+		font-family: var(--font-sans);
+	}
 }

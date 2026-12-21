@@ -5,7 +5,7 @@
 
 <button
 	type="button"
-	class="inline-flex items-center gap-1 rounded border px-3 py-1 text-red-600"
+	class="inline-flex items-center gap-1 rounded border px-3 py-1 text-danger"
 	aria-label={label}
 	title={label}
 	{onclick}

@@ -2,7 +2,8 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Block, BlockTitle, Button, List, ListInput } from 'konsta/svelte';
+	import { Block, BlockTitle, List, ListInput } from 'konsta/svelte';
+	import Button from '#lib/components/shared/AppButton.svelte';
 	import { auth, sendPasswordReset, signIn, signUp, updatePassword } from './auth.svelte';
 
 	type Mode = 'login' | 'register' | 'forgot';
@@ -88,8 +89,8 @@
 		{/if}
 	</List>
 
-	{#if error}<Block class="text-red-600">{error}</Block>{/if}
-	{#if info}<Block class="text-green-700">{info}</Block>{/if}
+	{#if error}<Block class="text-danger">{error}</Block>{/if}
+	{#if info}<Block class="text-success">{info}</Block>{/if}
 
 	<Block>
 		<Button type="submit" disabled={busy}>

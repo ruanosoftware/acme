@@ -3,7 +3,7 @@
 	let { items }: { items: { label: string; href?: string }[] } = $props();
 </script>
 
-<nav aria-label="Breadcrumb" class="mb-3 text-sm text-gray-500">
+<nav aria-label="Breadcrumb" class="mb-3 text-sm text-ink-muted">
 	<ol class="flex flex-wrap items-center gap-1">
 		{#each items as item, i (i)}
 			<li class="flex items-center gap-1">
@@ -12,7 +12,7 @@
 					<a href={item.href} class="hover:underline">{item.label}</a>
 					<span aria-hidden="true">›</span>
 				{:else}
-					<span aria-current="page" class="text-gray-900">{item.label}</span>
+					<span aria-current="page" class="text-ink">{item.label}</span>
 				{/if}
 			</li>
 		{/each}

@@ -1,26 +1,34 @@
 <script lang="ts">
 	import './layout.css';
-	import favicon from '#lib/assets/favicon.svg';
+	import favicon from '#lib/assets/icon.png';
 	import type { LayoutProps } from './$types';
 	import type { Path } from '$app/types';
-	import { App, Page, Navbar, Link } from 'konsta/svelte';
+	import { App, Page } from 'konsta/svelte';
 	import { pwaInfo } from 'virtual:pwa-info';
 	import { onMount } from 'svelte';
-	import { resolve } from '$app/paths';
 	import { auth, initAuth, signOut } from '#lib/features/auth/auth.svelte.ts';
 	import AppFooter from '#lib/components/shared/AppFooter.svelte';
-	import HeaderMenu from '#lib/components/shared/HeaderMenu.svelte';
+	import Header from '#lib/components/shared/Header.svelte';
 
 	let { children }: LayoutProps = $props();
 
-	// Header con el color principal del tema y texto blanco. Konsta 5.6 lee la prop `color` como objeto en tiempo de ejecución
-	// pero la tipa como string, de ahí el cast.
-	const navbarColors = {
-		bgMaterial: 'bg-brand-primary',
-		bgIos: 'bg-brand-primary',
-		textMaterial: 'text-white',
-		textIos: 'text-white'
-	} as unknown as string;
+	// Ítems del menú del header; los de gestión solo con sesión y "Admin" solo para admins.
+	const items = $derived([
+		{ label: 'Inicio', href: '/' as Path },
+		{ label: 'Artículos', href: '/articles' as Path },
+		...(auth.session
+			? [{ label: 'Administra Artículos', href: `/user/${auth.session.user.id}/article` as Path }]
+			: []),
+		...(auth.role === 'admin' ? [{ label: 'Admin', href: '/admin' as Path }] : [])
+	]);
+
+	// Iniciales del avatar: nombre y apellido del registro; si faltan, la inicial del email.
+	const initials = $derived.by(() => {
+		const user = auth.session?.user;
+		if (!user) return '';
+		const { firstname = '', lastname = '' } = user.user_metadata as Record<string, string>;
+		return ((firstname[0] ?? '') + (lastname[0] ?? '') || (user.email?.[0] ?? '?')).toUpperCase();
+	});
 
 	onMount(async () => {
 		void initAuth();
@@ -30,7 +38,8 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} />
+	<link rel="icon" type="image/png" href={favicon} />
+	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 	{#if pwaInfo}
 		<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 		{@html pwaInfo.webManifest.linkTag}
@@ -39,28 +48,8 @@
 </svelte:head>
 
 <App theme="material" safeAreas>
-	<Page>
-		<Navbar color={navbarColors}>
-			{#snippet title()}
-				<a href={resolve('/')}>Acme</a>
-			{/snippet}
-			{#snippet right()}
-				{#if auth.session}
-					<HeaderMenu
-						items={[
-							{
-								label: 'Administra Artículos',
-								href: `user/${auth.session.user.id}/article` as Path
-							},
-							...(auth.role === 'admin' ? [{ label: 'Admin', href: 'admin' as Path }] : [])
-						]}
-						onlogout={() => signOut()}
-					/>
-				{:else if !auth.loading}
-					<Link href="/login">Entrar</Link>
-				{/if}
-			{/snippet}
-		</Navbar>
+	<Page class="!bg-bg">
+		<Header {items} {initials} onlogout={() => signOut()} />
 		{@render children()}
 		<AppFooter />
 	</Page>

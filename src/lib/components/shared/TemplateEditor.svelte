@@ -2,7 +2,8 @@
 Va dentro de un <List> de Konsta (renderiza dos <li>). `value` es bindable; `render` convierte la plantilla en HTML
 (por defecto Liquid sin datos; pasa tu propia función para inyectar variables). El HTML se muestra con ArticleFrame (iframe aislado). -->
 <script lang="ts">
-	import { Button, ListInput, Popup } from 'konsta/svelte';
+	import { ListInput, Popup } from 'konsta/svelte';
+	import Button from '#lib/components/shared/AppButton.svelte';
 	import ArticleFrame from './ArticleFrame.svelte';
 	import { render as liquid } from '#lib/shared/liquid.ts';
 
@@ -42,11 +43,11 @@ Va dentro de un <List> de Konsta (renderiza dos <li>). `value` es bindable; `ren
 		onBackdropClick={() => (preview = null)}
 	>
 		<div class="flex h-full flex-col">
-			<header class="flex shrink-0 items-center justify-between border-b border-gray-200 px-4 py-3">
+			<header class="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
 				<h2 class="text-lg font-medium">Previsualización</h2>
 				<button
 					type="button"
-					class="rounded-lg bg-gray-100 px-4 py-2 font-medium text-black"
+					class="rounded-lg bg-primary-50 px-4 py-2 font-medium text-ink"
 					onclick={() => (preview = null)}
 				>
 					Cerrar
@@ -54,7 +55,7 @@ Va dentro de un <List> de Konsta (renderiza dos <li>). `value` es bindable; `ren
 			</header>
 			<div class="min-h-0 flex-1 overflow-auto p-4">
 				{#if preview && 'error' in preview}
-					<p class="text-red-600">{preview.error}</p>
+					<p class="text-danger">{preview.error}</p>
 				{:else if preview}
 					<ArticleFrame html={preview.html} showLoader={false} />
 				{/if}

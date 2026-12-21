@@ -42,7 +42,7 @@ Cada etiqueta se normaliza al agregar (sin espacios en los extremos, MAYÚSCULAS
 	<div class="flex flex-wrap items-center gap-2">
 		{#each tags as tag (tag)}
 			<span
-				class="inline-flex items-center gap-1 rounded-full bg-blue-100 px-3 py-1 text-sm text-blue-900"
+				class="inline-flex items-center gap-1 rounded-full bg-secondary-50 px-3 py-1 text-sm text-secondary-700"
 			>
 				{tag}
 				<button

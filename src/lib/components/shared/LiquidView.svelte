@@ -27,7 +27,7 @@
 </script>
 
 {#if error}
-	<p class="text-red-600">{error}</p>
+	<p class="text-danger">{error}</p>
 {:else}
 	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 	<div class={className}>{@html html}</div>

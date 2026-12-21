@@ -14,6 +14,6 @@
 
 {#if auth.role === 'admin'}
 	<main class="mx-auto max-w-5xl p-4">
-		<a class="text-blue-600 underline" href={resolve('/admin/users')}>Usuarios</a>
+		<a class="text-secondary-500 underline" href={resolve('/admin/users')}>Usuarios</a>
 	</main>
 {/if}

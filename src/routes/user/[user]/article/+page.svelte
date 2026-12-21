@@ -79,7 +79,7 @@
 		</div>
 
 		{#if error}
-			<p class="mb-2 text-red-600">{error}</p>
+			<p class="mb-2 text-danger">{error}</p>
 		{/if}
 
 		<div class="overflow-x-auto">
@@ -99,7 +99,7 @@
 							<td class="p-2">{article.name}</td>
 							<td class="p-2">{article.labels.join(', ') || '—'}</td>
 							<td class="p-2">{article.files.length}</td>
-							<td class="p-2" class:text-red-600={isExpired(article)}>
+							<td class="p-2" class:text-danger={isExpired(article)}>
 								{formatDate(article.expires_at)}{isExpired(article) ? ' (expirado)' : ''}
 							</td>
 							<td class="space-x-2 p-2 text-right">

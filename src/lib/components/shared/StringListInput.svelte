@@ -15,13 +15,13 @@ No normaliza mientras se escribe (permite filas vacías); quien guarda debe norm
 			<span class="w-6 shrink-0 text-right text-xs opacity-60">{i}</span>
 			<input
 				type="text"
-				class="min-w-0 flex-1 rounded border border-gray-300 bg-transparent px-2 py-1"
+				class="min-w-0 flex-1 rounded border border-border bg-transparent px-2 py-1"
 				aria-label={`${label} ${i}`}
 				bind:value={values[i]}
 			/>
 			<button
 				type="button"
-				class="text-sm text-red-600"
+				class="text-sm text-danger"
 				aria-label={`Quitar ${label} ${i}`}
 				onclick={() => values.splice(i, 1)}
 			>
@@ -29,7 +29,7 @@ No normaliza mientras se escribe (permite filas vacías); quien guarda debe norm
 			</button>
 		</div>
 	{/each}
-	<button type="button" class="text-sm text-blue-600" onclick={() => values.push('')}>
+	<button type="button" class="text-sm text-secondary-500" onclick={() => values.push('')}>
 		+ {addLabel}
 	</button>
 </div>

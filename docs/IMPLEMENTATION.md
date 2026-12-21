@@ -5,7 +5,8 @@ Como se cumplen los requerimientos de [REQUIREMENTS.md](REQUIREMENTS.md). Las se
 ## Generales
 * PWA configurada con `@vite-pwa/sveltekit` en `vite.config.ts`
 * La proteccion de paginas es de experiencia de usuario; la seguridad real de los datos la dan las politicas RLS
-* Tema (Konsta): el color principal se ajusta en `src/routes/layout.css` (`--color-brand-primary`) y Konsta deriva el resto de la paleta; el header usa esa variable
+* Tema (Konsta): el color principal se ajusta en `src/routes/layout.css` (`--color-brand-primary`) y Konsta deriva el resto de la paleta; la paleta completa (`primary` naranja, `secondary` azul, `tertiary` violeta, neutros) esta como tokens `@theme` en el mismo archivo, segun `docs/paleta-colores.md`
+* Header: componente propio `components/shared/Header.svelte` (no usa el Navbar de Konsta); fuentes Inter y Space Grotesk autoalojadas con `@fontsource`
 
 ## Autenticacion y usuarios
 * Supabase Auth con EMAIL/PASSWORD

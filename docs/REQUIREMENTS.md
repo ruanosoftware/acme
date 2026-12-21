@@ -5,7 +5,7 @@ Que hace el sistema, sin detalles tecnicos. El "como" esta en [IMPLEMENTATION.md
 ## Generales
 * El sitio es instalable (PWA) y pensado primero para movil
 * El sitio se navega anonimamente por defecto; las paginas protegidas se indican explicitamente (ver [Paginas](#paginas))
-* El color principal de la marca es `#3f20df`
+* La paleta de colores (naranja primario `#ff7a1a`, azul secundario, violeta terciario y neutros) esta en [paleta-colores.md](paleta-colores.md)
 
 ## Autenticacion y usuarios
 * Se entra con email y contraseña
@@ -17,7 +17,7 @@ Que hace el sistema, sin detalles tecnicos. El "como" esta en [IMPLEMENTATION.md
 
 | Ruta | Acceso | Si no cumple | Contenido |
 |---|---|---|---|
-| `/` | Publica | — | Lista publica de articulos |
+| `/` | Publica | — | Lista vertical de cards con los articulos disponibles (ver [Home](#home)) |
 | `/login` | Publica | — | Entrar / registrarse |
 | `/articles` | Publica | — | Lista publica de articulos vigentes (cards con el nombre) |
 | `/articles/<id>` | Publica | "Articulo no encontrado" si no existe o expiro | Plantilla del articulo renderizada |
@@ -28,9 +28,17 @@ Que hace el sistema, sin detalles tecnicos. El "como" esta en [IMPLEMENTATION.md
 | `/admin/users` | Igual que `/admin` | Igual que `/admin` | Tabla de usuarios |
 
 ### Header
-* Fondo del color principal y texto blanco
-* Sin sesion muestra el enlace "Entrar"
-* Con sesion muestra un menu desplegable con: "Administra Articulos" (→ `/user/<userId>/article`), "Admin" (solo admins) y cerrar sesion
+* Estilos segun [header-spec.md](header-spec.md): fondo blanco, borde inferior, fijo arriba; boton de menu (hamburguesa), icono y nombre de la app
+* Menu (desplegable en escritorio, panel lateral en movil) con: "Inicio", "Articulos" y, con sesion, "Administra Articulos" (→ `/user/<userId>/article`), "Admin" (solo admins) y cerrar sesion; el item de la pagina actual se marca
+* Sin sesion muestra el boton "Entrar"
+* Con sesion muestra un avatar con las iniciales del usuario
+* Buscador de articulos: campo centrado en escritorio (atajo `Ctrl K` / `Cmd K`) e icono que abre una barra en movil; al enviar lleva a `/articles?q=<texto>`, que lista los articulos vigentes cuyo nombre o etiquetas contienen el texto (sin distinguir mayusculas)
+* Las notificaciones de la spec quedan fuera hasta que exista esa funcion
+
+### Home (`/`)
+* Lista de cards en forma vertical (una debajo de otra) con los articulos disponibles (vigentes, no expirados)
+* Cada card muestra la primera imagen del articulo (`image1`) y su titulo
+* Si el articulo no tiene imagenes, la card muestra solo el titulo
 
 ### Gestion de articulos (`/user/<userId>/article`)
 * Tabla con los articulos del usuario, incluidos los expirados (marcados): nombre, etiquetas, cantidad de archivos y expiracion
@@ -54,7 +62,7 @@ Que hace el sistema, sin detalles tecnicos. El "como" esta en [IMPLEMENTATION.md
 * Al salir del formulario sin guardar, los archivos subidos en esa edicion se borran; ver tambien [Limpieza](#limpieza)
 
 ### Vista publica (`/articles/<id>`)
-* Muestra la plantilla del articulo renderizada, con acceso a los datos del articulo y a sus archivos (cada uno con su link publico)
+* Muestra la plantilla del articulo renderizada, con acceso a los datos del articulo y a sus archivos (cada uno con su link publico), identificados como `image1`, `image2`, etc.
 * La plantilla puede incluir estilos, scripts y contenido embebido, pero nunca puede acceder a la sesion ni a los datos de la app
 * Si quien ve el articulo es su autor, se muestra un boton "Editar" sobre el articulo que lleva al formulario de edicion; los demas usuarios no lo ven
 
@@ -115,6 +123,7 @@ Agrupa archivos bajo un nombre, con expiracion, etiquetas y plantilla.
 | Tipo | Texto libre opcional |
 
 * Un articulo tiene varios archivos y un archivo puede estar en varios articulos
+* Los archivos de un articulo son imagenes y la plantilla se refiere a ellos con un prefijo seguido de su numero de orden: `image1`, `image2`, etc.
 * Solo se pueden vincular archivos propios
 * Expirado = su expiracion ya paso: no aparece en las listas publicas ni en `/articles/<id>`; en la gestion del dueño se muestra marcado hasta que la [Limpieza](#limpieza) lo borra
 * **Requisito obligatorio:** al eliminar un articulo se eliminan definitivamente todos sus archivos, aunque un archivo tambien estuviera en otro articulo. Aplica al boton "Borrar" y a la [Limpieza](#limpieza) de expirados

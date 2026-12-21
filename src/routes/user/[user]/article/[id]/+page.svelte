@@ -35,7 +35,7 @@ Si el artículo no existe o no es del usuario, vuelve a /user/<user>/article. --
 </script>
 
 {#if error}
-	<p class="p-4 text-red-600">{error}</p>
+	<p class="p-4 text-danger">{error}</p>
 {:else if article}
 	<div class="mx-auto w-full max-w-3xl px-4 pt-4">
 		<Breadcrumb

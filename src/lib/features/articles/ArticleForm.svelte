@@ -11,7 +11,8 @@ Al guardar vuelve a /user/<user>/article. -->
 	import { removeFile, uploadFile } from '#lib/features/storage/storage.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Block, BlockTitle, Button, List, ListInput } from 'konsta/svelte';
+	import { Block, BlockTitle, List, ListInput } from 'konsta/svelte';
+	import Button from '#lib/components/shared/AppButton.svelte';
 	import {
 		createArticle,
 		normalizeFields,
@@ -120,11 +121,11 @@ Al guardar vuelve a /user/<user>/article. -->
 			{#each files as f (f.id)}
 				<li class="flex items-center justify-between gap-2">
 					<span class="truncate">{f.name}</span>
-					<button type="button" class="text-red-600" onclick={() => (toRemove = f)}>Quitar</button>
+					<button type="button" class="text-danger" onclick={() => (toRemove = f)}>Quitar</button>
 				</li>
 			{/each}
 		</ul>
-		{#if error}<p class="text-red-500">{error}</p>{/if}
+		{#if error}<p class="text-danger">{error}</p>{/if}
 		<Button type="submit" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</Button>
 	</Block>
 </form>

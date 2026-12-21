@@ -1,11 +1,12 @@
 <!-- Ruta /articles/<id>: página pública que renderiza la plantilla (Liquid) del artículo completa, incluyendo <style>, <script> e <iframe>.
 El HTML se muestra con ArticleFrame (iframe con sandbox, aislado de la sesión y del almacenamiento de la app).
-Si el artículo no existe o expiró muestra "Artículo no encontrado". Si quien lo ve es su autor, muestra arriba un botón "Editar". -->
+Si el artículo no existe o expiró muestra "Artículo no encontrado". Arriba muestra un botón "Volver" (a la página anterior, o a la lista de artículos si se entró directo) y, si quien lo ve es su autor, un botón "Editar". -->
 <script lang="ts">
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Button } from 'konsta/svelte';
+	import Button from '#lib/components/shared/AppButton.svelte';
 	import { auth } from '#lib/features/auth/auth.svelte.ts';
 	import ArticleFrame from '#lib/components/shared/ArticleFrame.svelte';
 	import { getArticle, isExpired, renderArticle } from '#lib/features/articles/articles.ts';
@@ -15,6 +16,11 @@ Si el artículo no existe o expiró muestra "Artículo no encontrado". Si quien 
 	let loading = $state(true);
 	let notFound = $state(false);
 	let error = $state('');
+
+	// Volver: a la página anterior de la app; si se entró directo (sin historial propio), a la lista de artículos.
+	let canGoBack = false;
+	afterNavigate(({ from }) => (canGoBack = from !== null));
+	const back = () => (canGoBack ? history.back() : goto(resolve('/articles')));
 
 	onMount(() => {
 		getArticle(page.params.id!)
@@ -29,18 +35,28 @@ Si el artículo no existe o expiró muestra "Artículo no encontrado". Si quien 
 </script>
 
 <main class="p-4">
-	{#if error}
-		<p class="text-red-600">{error}</p>
-	{:else if loading}
-		<p class="text-gray-500">Cargando…</p>
-	{:else if notFound}
-		<p>Artículo no encontrado.</p>
-	{:else}
-		{#if auth.session?.user.id === authorId}
+	<div class="mb-2 flex items-center justify-between gap-2">
+		<Button small tonal class="inline-flex w-auto items-center" onClick={back}>
+			<svg
+				class="mr-1 h-4 w-4"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d="M19 12H5" />
+				<path d="m12 19-7-7 7-7" />
+			</svg>
+			Volver
+		</Button>
+		{#if auth.session?.user.id === authorId && authorId}
 			<Button
 				small
 				tonal
-				class="mb-2 inline-flex w-auto items-center"
+				class="inline-flex w-auto items-center"
 				href={resolve('/user/[user]/article/[id]', { user: authorId, id: page.params.id! })}
 			>
 				<svg
@@ -59,6 +75,14 @@ Si el artículo no existe o expiró muestra "Artículo no encontrado". Si quien 
 				Editar
 			</Button>
 		{/if}
+	</div>
+	{#if error}
+		<p class="text-danger">{error}</p>
+	{:else if loading}
+		<p class="text-ink-muted">Cargando…</p>
+	{:else if notFound}
+		<p>Artículo no encontrado.</p>
+	{:else}
 		<ArticleFrame {html} />
 	{/if}
 </main>

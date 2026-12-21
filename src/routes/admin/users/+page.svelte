@@ -46,7 +46,7 @@
 		<h1 class="mb-4 text-xl font-semibold">Usuarios</h1>
 
 		{#if error}
-			<p class="mb-2 text-red-600">{error}</p>
+			<p class="mb-2 text-danger">{error}</p>
 		{/if}
 
 		<div class="overflow-x-auto">
