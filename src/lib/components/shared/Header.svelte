@@ -10,11 +10,13 @@
 		appName = 'Acme',
 		items,
 		initials = '',
+		onprofile,
 		onlogout
 	}: {
 		appName?: string;
 		items: { label: string; href: Path }[];
 		initials?: string; // vacío = sin sesión (se muestra "Entrar" en lugar del avatar)
+		onprofile?: () => unknown; // se pulsó el avatar (el padre muestra los datos del usuario)
 		onlogout?: () => unknown;
 	} = $props();
 
@@ -158,12 +160,19 @@
 				</svg>
 			</button>
 			{#if initials}
-				<span
-					class="flex size-10 items-center justify-center rounded-full bg-secondary-50 text-sm font-semibold text-secondary-700"
-					aria-label="Usuario con sesión"
+				<button
+					type="button"
+					class="flex size-10 items-center justify-center rounded-full bg-secondary-50 text-sm font-semibold text-secondary-700 hover:bg-secondary-100 {ring}"
+					aria-label="Ver datos del usuario"
+					aria-haspopup="dialog"
+					onclick={() => {
+						open = false;
+						searchOpen = false;
+						onprofile?.();
+					}}
 				>
 					{initials}
-				</span>
+				</button>
 			{:else}
 				<a
 					href={resolve('/login')}

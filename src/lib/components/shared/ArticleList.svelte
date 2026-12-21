@@ -49,7 +49,7 @@
 		<div
 			class={withImage
 				? 'mx-auto flex max-w-md flex-col gap-4'
-				: 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'}
+				: 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),20rem))] justify-center gap-4'}
 		>
 			{#each shown as article (article.id)}
 				<a href={resolve('/articles/[id]', { id: article.id })}>

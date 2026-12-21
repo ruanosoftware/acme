@@ -9,6 +9,8 @@
 	import { auth, initAuth, signOut } from '#lib/features/auth/auth.svelte.ts';
 	import AppFooter from '#lib/components/shared/AppFooter.svelte';
 	import Header from '#lib/components/shared/Header.svelte';
+	import UserDialog from '#lib/components/shared/UserDialog.svelte';
+	import { getMyProfile, type UserProfile } from '#lib/features/users/users.ts';
 
 	let { children }: LayoutProps = $props();
 
@@ -30,6 +32,30 @@
 		return ((firstname[0] ?? '') + (lastname[0] ?? '') || (user.email?.[0] ?? '?')).toUpperCase();
 	});
 
+	// Diálogo con los datos del usuario: el perfil se consulta cada vez que se abre.
+	let profileOpen = $state(false);
+	let profileLoading = $state(false);
+	let profileError = $state('');
+	let profile = $state<UserProfile | null>(null);
+
+	async function openProfile() {
+		profileOpen = true;
+		profileLoading = true;
+		profileError = '';
+		try {
+			profile = await getMyProfile();
+		} catch (e) {
+			profileError = e instanceof Error ? e.message : 'No se pudo cargar el perfil.';
+		} finally {
+			profileLoading = false;
+		}
+	}
+
+	function logout() {
+		profileOpen = false;
+		void signOut();
+	}
+
 	onMount(async () => {
 		void initAuth();
 		const { registerSW } = await import('virtual:pwa-register');
@@ -49,7 +75,17 @@
 
 <App theme="material" safeAreas>
 	<Page class="!bg-bg">
-		<Header {items} {initials} onlogout={() => signOut()} />
+		<Header {items} {initials} onprofile={openProfile} onlogout={logout} />
+		<UserDialog
+			opened={profileOpen && !!auth.session}
+			loading={profileLoading}
+			error={profileError}
+			name={[profile?.firstname, profile?.lastname].filter(Boolean).join(' ')}
+			email={auth.session?.user.email ?? ''}
+			role={profile?.role ?? ''}
+			onclose={() => (profileOpen = false)}
+			onlogout={logout}
+		/>
 		{@render children()}
 		<AppFooter />
 	</Page>
