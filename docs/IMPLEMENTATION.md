@@ -16,6 +16,7 @@ Como se cumplen los requerimientos de [REQUIREMENTS.md](REQUIREMENTS.md). Las se
 
 ## Paginas
 * Formulario de articulo:
+  * Las plantillas disponibles estan en `lib/features/articles/templates/index.ts` (`type`, nombre visible y formulario); el dropdown de crear y la eleccion de formulario al editar usan esa lista
   * Tipo vacio se guarda como `null`
   * La plantilla es un textarea vinculado a `template`
   * Los archivos se indexan en `files_index` al subirse; al quitarlos (guardando) o al salir sin guardar se borran del bucket y de `files_index`
@@ -84,7 +85,7 @@ Indice de los archivos del bucket `files`; la fila guarda los metadatos.
 | `labels` | Array de strings (por defecto vacio) |
 | `fields` | Array de strings (por defecto vacio); en la plantilla Liquid es `article.fields` (por ejemplo `{{ article.fields[0] }}`) |
 | `template` | Plantilla Liquid (por defecto vacia) |
-| `type` | Texto libre; `null` si no se indica |
+| `type` | Plantilla elegida (`product`) o texto libre; `null` si no se indica |
 
 * Relacion N a N con `files_index` mediante `article_files` (`article_id`, `file_id`, clave primaria compuesta)
 * Solo se pueden vincular archivos propios

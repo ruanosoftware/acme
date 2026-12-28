@@ -38,7 +38,7 @@
 		e.preventDefault();
 		const q = query.trim();
 		searchOpen = false;
-		void goto(q ? `${resolve('/articles')}?q=${encodeURIComponent(q)}` : resolve('/articles'));
+		void goto(q ? resolve(`/articles?q=${encodeURIComponent(q)}`) : resolve('/articles'));
 	}
 
 	function openMobileSearch() {

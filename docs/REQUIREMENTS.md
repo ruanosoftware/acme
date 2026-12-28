@@ -48,10 +48,11 @@ Que hace el sistema, sin detalles tecnicos. El "como" esta en [IMPLEMENTATION.md
   * "Borrar": pide confirmacion con un popup propio (no el nativo del navegador) y borra el articulo segun [Articulo](#articulo)
 
 ### Formulario de articulo (crear y editar)
-* El mismo formulario sirve para crear y para editar (precargado)
+* Al crear se elige la plantilla del articulo en un dropdown (por ahora solo "Producto"), que determina el formulario y el tipo del articulo
+* El formulario de cada plantilla sirve para crear y para editar (precargado); los articulos sin plantilla usan el formulario generico al editar
 * Campos:
   * Nombre (obligatorio)
-  * Tipo (opcional, texto libre; vacio = sin tipo)
+  * Tipo (solo en el formulario generico; opcional, texto libre; vacio = sin tipo)
   * Expiracion opcional (fecha y hora)
   * Etiquetas separadas por comas; al guardar se normalizan: se recortan espacios, se pasan a MAYUSCULAS, se descartan las vacias y se eliminan duplicados
   * Campos: lista ordenada de valores de texto, un input por valor, con botones para agregar y quitar; al guardar se recortan espacios y se descartan los vacios (se conservan orden, mayusculas y repetidos)
@@ -120,7 +121,7 @@ Agrupa archivos bajo un nombre, con expiracion, etiquetas y plantilla.
 | Etiquetas | Lista en MAYUSCULAS, sin vacias ni duplicados (por defecto vacia) |
 | Campos | Lista ordenada de textos sin vacios (por defecto vacia); hacen dinamicos los datos del articulo: la plantilla los usa para que el usuario cambie ciertas partes sin editar el Liquid |
 | Plantilla | Texto multilinea (por defecto vacio) |
-| Tipo | Texto libre opcional |
+| Tipo | Opcional; lo fija la plantilla elegida al crear (`product`) |
 
 * Un articulo tiene varios archivos y un archivo puede estar en varios articulos
 * Los archivos de un articulo son imagenes y la plantilla se refiere a ellos con un prefijo seguido de su numero de orden: `image1`, `image2`, etc.

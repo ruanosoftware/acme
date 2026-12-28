@@ -1,4 +1,4 @@
-<!-- Slice articles: formulario para crear (sin `article`) o editar (con `article`) un producto: nombre, tipo, expiración opcional,
+<!-- Slice articles: formulario para crear (sin `article`) o editar (con `article`) un producto (`type` = 'product'): nombre, expiración opcional,
 etiquetas (pills), campos dinámicos de la plantilla (`fields`), plantilla Liquid (switch Editar / Previsualizar), imágenes "Vista 1-3" y archivos (se suben al momento; los quitados
 se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 <script lang="ts">
@@ -19,7 +19,7 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 		updateArticle,
 		type Article
 	} from './articles.ts';
-	import { PRODUCT_TEMPLATE } from './templates.ts';
+	import { PRODUCT_TEMPLATE } from './templates/product_template.ts';
 
 	// Las imágenes "Vista 1-3" son archivos más del artículo (article_files) cuyo nombre empieza con el prefijo de su slot; el template las busca por él.
 	const IMAGE_PREFIXES = ['image1-', 'image2-', 'image3-'];
@@ -48,8 +48,6 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 	// svelte-ignore state_referenced_locally
 	const otherFields = article?.fields?.slice(1) ?? []; // fields[1..]: no se editan aquí, se conservan
 	// svelte-ignore state_referenced_locally
-	let type = $state(article?.type ?? ''); // vacío = sin tipo (null)
-	// svelte-ignore state_referenced_locally
 	let files = $state<FileItem[]>(
 		article?.files
 			.filter((f) => !IMAGE_PREFIXES.some((p) => f.name.startsWith(p)))
@@ -73,7 +71,7 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 		labels,
 		fields: normalizeFields([title, ...otherFields]),
 		template,
-		type: type.trim() || null
+		type: 'product'
 	});
 	const allFiles = () => [...files, ...images.filter((i) => i !== null)]; // archivos + imágenes
 
@@ -143,7 +141,6 @@ se borran de verdad al guardar). Al guardar vuelve a /user/<user>/article. -->
 	<BlockTitle>{article ? 'Editar producto' : 'Crear producto'}</BlockTitle>
 	<List strongIos insetIos>
 		<ListInput label="Nombre" type="text" bind:value={name} required />
-		<ListInput label="Tipo (opcional)" type="text" bind:value={type} />
 		<ListInput label="Expira (opcional)" type="datetime-local" bind:value={expires} />
 		<TagInput bind:tags={labels} />
 		<ListInput label="Título" type="text" bind:value={title} />
