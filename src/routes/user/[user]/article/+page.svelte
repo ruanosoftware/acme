@@ -12,10 +12,10 @@
 		listArticles,
 		removeArticle,
 		isExpired,
-		type Article
+		type ArticleSummary
 	} from '#lib/features/articles/articles.ts';
 
-	let articles = $state<Article[]>([]);
+	let articles = $state<ArticleSummary[]>([]);
 	let loading = $state(true);
 	let error = $state('');
 
@@ -43,7 +43,7 @@
 			.finally(() => (loading = false));
 	}
 
-	let toDelete = $state<Article | null>(null); // artículo pendiente de confirmar en el popup
+	let toDelete = $state<ArticleSummary | null>(null); // artículo pendiente de confirmar en el popup
 	let deleting = $state(false);
 
 	async function confirmDelete() {
@@ -86,9 +86,9 @@
 			<table class="w-full text-left text-sm">
 				<thead class="border-b font-semibold">
 					<tr>
-						<th class="p-2">Nombre</th>
+						<th class="p-2">Título</th>
 						<th class="p-2">Etiquetas</th>
-						<th class="p-2">Archivos</th>
+						<th class="p-2">Imágenes</th>
 						<th class="p-2">Expira</th>
 						<th class="p-2"></th>
 					</tr>
@@ -96,9 +96,9 @@
 				<tbody class:opacity-50={loading}>
 					{#each articles as article (article.id)}
 						<tr class="border-b">
-							<td class="p-2">{article.name}</td>
+							<td class="p-2">{article.title}</td>
 							<td class="p-2">{article.labels.join(', ') || '—'}</td>
-							<td class="p-2">{article.files.length}</td>
+							<td class="p-2">{Object.keys(article.images).length}</td>
 							<td class="p-2" class:text-danger={isExpired(article)}>
 								{formatDate(article.expires_at)}{isExpired(article) ? ' (expirado)' : ''}
 							</td>
@@ -127,7 +127,7 @@
 	<ConfirmDialog
 		opened={toDelete !== null}
 		title="Borrar artículo"
-		message={`¿Seguro que quieres borrar "${toDelete?.name ?? ''}" y sus archivos? No se puede deshacer.`}
+		message={`¿Seguro que quieres borrar "${toDelete?.title ?? ''}" y sus imágenes? No se puede deshacer.`}
 		confirmLabel="Borrar"
 		busy={deleting}
 		onconfirm={confirmDelete}

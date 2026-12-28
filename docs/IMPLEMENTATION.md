@@ -15,14 +15,14 @@ Como se cumplen los requerimientos de [REQUIREMENTS.md](REQUIREMENTS.md). Las se
 * Los admins se asignan (y revocan) con `npm run set-admin -- <email> [--revoke]`, que usa la secret key local (`SUPABASE_SECRET_KEY` en `.env`, nunca en el cliente)
 
 ## Paginas
-* Formulario de articulo:
-  * Las plantillas disponibles estan en `lib/features/articles/templates/index.ts` (`type`, nombre visible y formulario); el dropdown de crear y la eleccion de formulario al editar usan esa lista
-  * Tipo vacio se guarda como `null`
-  * La plantilla es un textarea vinculado a `template`
-  * Los archivos se indexan en `files_index` al subirse; al quitarlos (guardando) o al salir sin guardar se borran del bucket y de `files_index`
-  * "Previsualizar" usa el mismo render que la vista publica
+* Formulario de articulo (`features/articles/ArticleForm.svelte`): un solo formulario, generado a partir de `fields`
+  * Las imagenes se indexan en `files_index` al subirse; al guardar o al salir sin guardar se borran (bucket y `files_index`) las que no quedaron vinculadas a un articulo. Si se cierra la pestaña quedan huerfanas para la [Limpieza](#limpieza)
+  * La vista previa usa el mismo render que la vista publica
+* Templates (`features/templates`): el Liquid se renderiza con los ejemplos antes de guardar, para no guardar errores de sintaxis
 * Vista publica:
-  * `template` se renderiza como plantilla Liquid, con la variable `article` (sus campos y `article.files`, cada uno con su `url` publica)
+  * `liquid` se renderiza con dos variables: `article` (`title`, `labels`, `expires_at`, `created_at`) y `data`, con un valor por campo: `{{ data.precio }}` (texto) o `{{ data.foto1.url }}` (imagen)
+  * Un campo sin completar no se define, asi `{% if data.precio %}` es falso
+  * Los valores se escapan siempre; para respetar los saltos de linea de un texto usar `white-space: pre-line` en el CSS
   * El HTML resultante (incluidos `<style>`, `<script>` e `<iframe>`) se muestra en un iframe con sandbox sin `allow-same-origin` (`ArticleFrame`): no accede a la sesion ni al almacenamiento de la app
   * El boton "Editar" del autor esta en la pagina, no dentro de `ArticleFrame`
 * `/admin/users`: paginacion en servidor
@@ -32,6 +32,7 @@ Como se cumplen los requerimientos de [REQUIREMENTS.md](REQUIREMENTS.md). Las se
 * Cada usuario guarda sus archivos en su carpeta: `<userId>/<uuid>-<nombre>`
 * El limite de tipos y tamaño se configura en el bucket (seguridad real) y se repite en el cliente (`accept` y validacion antes de subir)
 * La URL publica del bucket es el link permanente
+* Solo se suben imagenes de articulos
 * Al subir se crea la fila en `files_index`; si falla, el archivo se elimina del bucket
 * Al eliminar un archivo se borra del bucket y de `files_index` (borrado real)
 * RLS de Storage: subir, modificar y borrar solo en la carpeta propia (`<userId>/`)
@@ -74,19 +75,40 @@ Indice de los archivos del bucket `files`; la fila guarda los metadatos.
 | `mime_type` | Tipo MIME |
 | `size` | Tamaño en bytes |
 
+### `templates`
+
+| Campo | Descripcion |
+|---|---|
+| `id` | Identificador |
+| `name` | Nombre |
+| `description` | Descripcion (por defecto vacia) |
+| `liquid` | Texto Liquid |
+| `fields` | JSON, lista ordenada: `[{ key, label, type: 'text' \| 'image', multiline, required, example }]` |
+| `active` | Si se ofrece al crear articulos (por defecto `false`) |
+
+* RLS (excepcion a la convencion): los usuarios con sesion ven los activos no borrados; el admin ve todos, crea y modifica
+* El borrado es logico (`_deleted`), porque los articulos siguen apuntando a su template
+
 ### `articles`
 
 | Campo | Descripcion |
 |---|---|
 | `id` | Identificador |
 | `user_id` | Dueño |
-| `name` | Nombre |
+| `title` | Titulo |
 | `expires_at` | Expiracion en milisegundos epoch; `null` = no expira |
 | `labels` | Array de strings (por defecto vacio) |
-| `fields` | Array de strings (por defecto vacio); en la plantilla Liquid es `article.fields` (por ejemplo `{{ article.fields[0] }}`) |
-| `template` | Plantilla Liquid (por defecto vacia) |
-| `type` | Plantilla elegida (`product`) o texto libre; `null` si no se indica |
+| `template_id` | Template con el que se creo |
+| `liquid`, `fields` | Copia de los del template al crear el articulo |
+| `data` | JSON con los textos por clave de campo: `{ "precio": "$ 10" }` |
 
-* Relacion N a N con `files_index` mediante `article_files` (`article_id`, `file_id`, clave primaria compuesta)
+* Copia del template: la hace el trigger `articles_snapshot_template` al insertar (exige que el template este activo) y al modificar conserva la original. Asi los cambios del template no afectan a los articulos y el dueño no puede escribir Liquid propio, ni siquiera por la API
+* RLS: ademas del dueño, un admin puede borrar
+* Los campos obligatorios se validan solo en el cliente
+
+### `article_files`
+Imagenes de cada articulo: `article_id`, `key` (clave del campo) y `file_id`.
+
+* Clave primaria (`article_id`, `key`): una imagen por campo; `file_id` es unico: cada archivo en un solo articulo
 * Solo se pueden vincular archivos propios
-* Al eliminar un articulo se borran sus archivos (bucket y `files_index`) y sus filas de `article_files`, aunque un archivo tambien estuviera vinculado a otro articulo
+* Al eliminar un articulo se borran sus archivos (bucket y `files_index`) y sus filas de `article_files`

@@ -19,53 +19,60 @@ Que hace el sistema, sin detalles tecnicos. El "como" esta en [IMPLEMENTATION.md
 |---|---|---|---|
 | `/` | Publica | — | Lista vertical de cards con los articulos disponibles (ver [Home](#home)) |
 | `/login` | Publica | — | Entrar / registrarse |
-| `/articles` | Publica | — | Lista publica de articulos vigentes (cards con el nombre) |
-| `/articles/<id>` | Publica | "Articulo no encontrado" si no existe o expiro | Plantilla del articulo renderizada |
+| `/articles` | Publica | — | Lista publica de articulos vigentes (cards con el titulo) |
+| `/articles/<id>` | Publica | "Articulo no encontrado" si no existe o expiro | Articulo renderizado |
 | `/user/<userId>/article` | Sesion y ser `<userId>` | sin sesion → `/login`; otro usuario → `/` | Gestion de los articulos propios |
 | `/user/<userId>/article/new` | Igual que la anterior | Igual que la anterior | Crear articulo |
 | `/user/<userId>/article/<id>` | Igual que la anterior; ademas el articulo debe existir y ser del usuario | si no → `/user/<userId>/article` | Editar articulo |
-| `/admin` | Rol `admin` | sin sesion → `/login`; sin rol → `/` | Enlace a `/admin/users` |
+| `/admin` | Rol `admin` | sin sesion → `/login`; sin rol → `/` | Enlaces a `/admin/users` y `/admin/templates` |
 | `/admin/users` | Igual que `/admin` | Igual que `/admin` | Tabla de usuarios |
+| `/admin/templates` | Igual que `/admin` | Igual que `/admin` | Tabla de templates |
+| `/admin/templates/<id>` | Igual que `/admin`; el template debe existir | si no existe → `/admin/templates` | Editar template (`new` = crear) |
 
 ### Header
 * Estilos segun [header-spec.md](header-spec.md): fondo blanco, borde inferior, fijo arriba; boton de menu (hamburguesa), icono y nombre de la app
 * Menu (desplegable en escritorio, panel lateral en movil) con: "Inicio", "Articulos" y, con sesion, "Administra Articulos" (→ `/user/<userId>/article`), "Admin" (solo admins) y cerrar sesion; el item de la pagina actual se marca
 * Sin sesion muestra el boton "Entrar"
 * Con sesion muestra un avatar con las iniciales del usuario; al pulsarlo abre un dialogo modal con nombre y apellido, email, rol (consultados al abrir) y los botones "Cerrar" y "Cerrar sesion"
-* Buscador de articulos: campo centrado en escritorio (atajo `Ctrl K` / `Cmd K`) e icono que abre una barra en movil; al enviar lleva a `/articles?q=<texto>`, que lista los articulos vigentes cuyo nombre o etiquetas contienen el texto (sin distinguir mayusculas)
+* Buscador de articulos: campo centrado en escritorio (atajo `Ctrl K` / `Cmd K`) e icono que abre una barra en movil; al enviar lleva a `/articles?q=<texto>`, que lista los articulos vigentes cuyo titulo o etiquetas contienen el texto (sin distinguir mayusculas)
 * Las notificaciones de la spec quedan fuera hasta que exista esa funcion
 
 ### Home (`/`)
 * Lista de cards en forma vertical (una debajo de otra) con los articulos disponibles (vigentes, no expirados)
-* Cada card muestra la primera imagen del articulo (`image1`) y su titulo
+* Cada card muestra la primera imagen cargada del articulo (segun el orden de los campos de su template) y su titulo
 * Si el articulo no tiene imagenes, la card muestra solo el titulo
 
 ### Gestion de articulos (`/user/<userId>/article`)
-* Tabla con los articulos del usuario, incluidos los expirados (marcados): nombre, etiquetas, cantidad de archivos y expiracion
+* Tabla con los articulos del usuario, incluidos los expirados (marcados): titulo, etiquetas, cantidad de imagenes y expiracion
 * Boton "Crear Articulo" → `/user/<userId>/article/new`
 * Cada fila tiene:
   * "Editar" → `/user/<userId>/article/<id>`
   * "Borrar": pide confirmacion con un popup propio (no el nativo del navegador) y borra el articulo segun [Articulo](#articulo)
 
 ### Formulario de articulo (crear y editar)
-* Al crear se elige la plantilla del articulo en un dropdown (por ahora solo "Producto"), que determina el formulario y el tipo del articulo
-* El formulario de cada plantilla sirve para crear y para editar (precargado); los articulos sin plantilla usan el formulario generico al editar
-* Campos:
-  * Nombre (obligatorio)
-  * Tipo (solo en el formulario generico; opcional, texto libre; vacio = sin tipo)
+* Al crear se elige un template activo en un dropdown; al cambiarlo se empieza un formulario nuevo. Despues de crear el articulo no se puede cambiar
+* El mismo formulario sirve para crear y para editar (precargado), y se arma con los campos del template
+* Campos comunes a todos los articulos:
+  * Titulo (obligatorio)
+  * Etiquetas separadas por comas; se recortan espacios, se pasan a MAYUSCULAS, se descartan las vacias y se eliminan duplicados
   * Expiracion opcional (fecha y hora)
-  * Etiquetas separadas por comas; al guardar se normalizan: se recortan espacios, se pasan a MAYUSCULAS, se descartan las vacias y se eliminan duplicados
-  * Campos: lista ordenada de valores de texto, un input por valor, con botones para agregar y quitar; al guardar se recortan espacios y se descartan los vacios (se conservan orden, mayusculas y repetidos)
-  * Archivos: se suben en el momento; se pueden agregar y quitar
-  * "Plantilla": area de texto muy alta (60% del alto de pantalla)
-  * Boton "Previsualizar" encima de la plantilla: abre un popup de pantalla completa con la plantilla renderizada usando los valores actuales del formulario (aunque no esten guardados), igual que en la vista publica; si la plantilla tiene un error, se muestra el mensaje
-* Al guardar, los archivos quitados se borran definitivamente y se vuelve a `/user/<userId>/article`
-* Al salir del formulario sin guardar, los archivos subidos en esa edicion se borran; ver tambien [Limpieza](#limpieza)
+* Campos del template: un input por campo de texto (o un area mas grande si es de varias lineas) y una imagen por campo de imagen, que se sube en el momento y se puede modificar o quitar
+* Solo se valida que los campos obligatorios esten completos; los textos no tienen formato (precios, telefonos, etc. son texto)
+* Vista previa del articulo con los valores actuales del formulario (aunque no esten guardados), igual que en la vista publica
+* El usuario no ve ni edita el Liquid
+* Al guardar se publica (no hay borradores), las imagenes quitadas o reemplazadas se borran definitivamente y se vuelve a `/user/<userId>/article`
+* Al salir del formulario sin guardar, las imagenes subidas en esa edicion se borran; ver tambien [Limpieza](#limpieza)
 
 ### Vista publica (`/articles/<id>`)
-* Muestra la plantilla del articulo renderizada, con acceso a los datos del articulo y a sus archivos (cada uno con su link publico), identificados como `image1`, `image2`, etc.
-* La plantilla puede incluir estilos, scripts y contenido embebido, pero nunca puede acceder a la sesion ni a los datos de la app
+* Muestra el articulo renderizado: el Liquid copiado de su template con los datos del articulo
+* El Liquid puede incluir estilos, scripts y contenido embebido, pero nunca puede acceder a la sesion ni a los datos de la app
 * Si quien ve el articulo es su autor, se muestra un boton "Editar" sobre el articulo que lleva al formulario de edicion; los demas usuarios no lo ven
+
+### Administracion de templates (`/admin/templates`)
+* Tabla con nombre, descripcion, cantidad de campos y si esta activo; botones crear, editar, activar/desactivar y borrar (con confirmacion)
+* Formulario: nombre (obligatorio), descripcion, activo, lista de campos (agregar, quitar y ordenar) y Liquid
+* Boton "Previsualizar": popup de pantalla completa con el template renderizado con los textos de ejemplo y un recuadro gris por imagen; si el Liquid tiene un error, se muestra el mensaje
+* No se guarda un template con errores de Liquid o con claves de campo repetidas o invalidas
 
 ### Administracion de usuarios (`/admin/users`)
 * Tabla con nombre, apellido y rol
@@ -111,20 +118,35 @@ Imagen subida por un usuario.
 | Tamaño | En bytes |
 | Link | Link publico permanente |
 
-### Articulo
-Agrupa archivos bajo un nombre, con expiracion, etiquetas y plantilla.
+### Template
+Estructura de un tipo de articulo. Lo crea el admin.
 
 | Campo | Descripcion |
 |---|---|
 | Nombre | Obligatorio |
+| Descripcion | Opcional; se muestra al elegirlo |
+| Liquid | Estructura de la pagina |
+| Campos | Lista ordenada de los datos que completa el usuario |
+| Activo | Solo los activos se ofrecen al crear un articulo |
+
+Cada campo tiene: clave (nombre en el Liquid: minusculas, numeros y `_`), etiqueta, tipo (texto o imagen), si es obligatorio y, si es texto, si es de varias lineas y un ejemplo.
+
+* Excepcion: no pertenece a un usuario; solo los admins los crean, modifican y borran, y los usuarios con sesion ven solo los activos
+* **Modificar, desactivar o borrar un template no cambia los articulos ya creados**
+
+### Articulo
+Pagina publica creada desde un template, con sus propios datos.
+
+| Campo | Descripcion |
+|---|---|
+| Titulo | Obligatorio |
 | Expiracion | Fecha y hora; vacia = no expira |
 | Etiquetas | Lista en MAYUSCULAS, sin vacias ni duplicados (por defecto vacia) |
-| Campos | Lista ordenada de textos sin vacios (por defecto vacia); hacen dinamicos los datos del articulo: la plantilla los usa para que el usuario cambie ciertas partes sin editar el Liquid |
-| Plantilla | Texto multilinea (por defecto vacio) |
-| Tipo | Opcional; lo fija la plantilla elegida al crear (`product`) |
+| Template | Aquel con el que se creo; no cambia. El articulo guarda una copia de su Liquid y de sus campos |
+| Datos | Un texto por campo de texto y una imagen por campo de imagen |
 
-* Un articulo tiene varios archivos y un archivo puede estar en varios articulos
-* Los archivos de un articulo son imagenes y la plantilla se refiere a ellos con un prefijo seguido de su numero de orden: `image1`, `image2`, etc.
+* Un articulo tiene como maximo una imagen por campo, y cada imagen pertenece a un solo articulo
 * Solo se pueden vincular archivos propios
+* Un admin puede borrar articulos ajenos, pero no editarlos
 * Expirado = su expiracion ya paso: no aparece en las listas publicas ni en `/articles/<id>`; en la gestion del dueño se muestra marcado hasta que la [Limpieza](#limpieza) lo borra
-* **Requisito obligatorio:** al eliminar un articulo se eliminan definitivamente todos sus archivos, aunque un archivo tambien estuviera en otro articulo. Aplica al boton "Borrar" y a la [Limpieza](#limpieza) de expirados
+* **Requisito obligatorio:** al eliminar un articulo se eliminan definitivamente todas sus imagenes. Aplica al boton "Borrar" y a la [Limpieza](#limpieza) de expirados

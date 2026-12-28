@@ -1,34 +1,39 @@
-// Slice articles: un artículo (nombre, dueño, expiración en ms epoch, labels, fields, plantilla) que agrupa varios archivos de `files_index`
-// mediante la tabla intermedia `article_files`. Lectura pública; crear/editar/borrar solo su dueño (RLS). Solo online.
+// Slice articles: un artículo es una copia del template con el que se creó (Liquid y campos) más sus datos: título, expiración,
+// etiquetas, textos (`data`) e imágenes (tabla `article_files`, una por campo). Lectura pública; crear/editar solo su dueño (RLS). Solo online.
 import { supabase } from '#lib/shared/supabase.ts';
 import { getFileUrl, removeFile, type FileRow } from '#lib/features/storage/storage.ts';
-import { render } from '#lib/shared/liquid.ts';
+import { renderTemplate, type TemplateField } from '#lib/features/templates/templates.ts';
 
-export type Article = {
+/** Imágenes del artículo por clave de campo. */
+export type ArticleImages = Record<string, Pick<FileRow, 'id' | 'path'>>;
+
+/** Lo necesario para las listas (sin el Liquid ni los textos). */
+export type ArticleSummary = {
 	id: string;
 	user_id: string;
-	name: string;
+	title: string;
 	expires_at: number | null; // milisegundos epoch; null = no expira
 	labels: string[];
-	fields: string[]; // valores dinámicos que usa la plantilla (`article.fields[0]`, …)
-	template: string; // texto de la plantilla
-	type: string | null; // texto libre opcional
+	fields: TemplateField[]; // copia de los campos del template
 	created_at: string;
-	files: FileRow[];
+	images: ArticleImages;
+};
+
+export type Article = ArticleSummary & {
+	liquid: string; // copia del Liquid del template
+	data: Record<string, string>; // textos por clave de campo
 };
 
 export type ArticleInput = {
-	name: string;
-	expires_at?: number | null;
-	labels?: string[];
-	fields?: string[];
-	template?: string;
-	type?: string | null;
-	fileIds?: string[];
+	title: string;
+	expires_at: number | null;
+	labels: string[];
+	data: Record<string, string>;
+	images: ArticleImages;
 };
 
-const COLUMNS =
-	'id, user_id, name, expires_at, labels, fields, template, type, created_at, article_files(files_index(id, path, name, mime_type, size, created_at))';
+const SUMMARY_COLUMNS =
+	'id, user_id, title, expires_at, labels, fields, created_at, article_files(key, files_index(id, path))';
 
 function check<T extends { error: { message: string } | null }>(res: T): T {
 	if (res.error) throw new Error(res.error.message);
@@ -41,15 +46,15 @@ async function userId() {
 	return data.user.id;
 }
 
-type Row = Omit<Article, 'files'> & { article_files: { files_index: FileRow | null }[] };
+type Row<T> = Omit<T, 'images'> & {
+	article_files: { key: string; files_index: ArticleImages[string] | null }[];
+};
 
-function toArticle({ article_files, ...rest }: Row): Article {
-	return { ...rest, files: article_files.flatMap((l) => (l.files_index ? [l.files_index] : [])) };
-}
-
-/** Normaliza `fields`: recorta espacios en los extremos y descarta los vacíos (conserva orden, mayúsculas y repetidos). */
-export function normalizeFields(fields: string[]) {
-	return fields.map((f) => f.trim()).filter(Boolean);
+function withImages<T extends ArticleSummary>({ article_files, ...rest }: Row<T>): T {
+	const images = Object.fromEntries(
+		article_files.flatMap((l) => (l.files_index ? [[l.key, l.files_index]] : []))
+	);
+	return { ...rest, images } as unknown as T;
 }
 
 /** ¿El artículo ya expiró? (`expires_at` en ms epoch). */
@@ -57,105 +62,110 @@ export function isExpired(article: Pick<Article, 'expires_at'>, now = Date.now()
 	return article.expires_at !== null && article.expires_at <= now;
 }
 
-/** Renderiza la plantilla Liquid con la variable `article` (sus campos y `files`, cada uno con su `url` pública). Sirve también para borradores sin guardar. */
-export function renderArticle<T extends { template: string; files: { path: string }[] }>(
-	article: T
-) {
-	return render(article.template, {
-		article: { ...article, files: article.files.map((f) => ({ ...f, url: getFileUrl(f.path) })) }
-	});
+/** URL de la imagen de portada: la primera cargada según el orden de los campos. */
+export function coverUrl({ fields, images }: Pick<ArticleSummary, 'fields' | 'images'>) {
+	const field = fields.find((f) => f.type === 'image' && images[f.key]);
+	return field && getFileUrl(images[field.key].path);
 }
 
-/** Crea un artículo con sus archivos vinculados y devuelve su id. */
-export async function createArticle(input: ArticleInput): Promise<string> {
+/** HTML del artículo. Sirve también para borradores sin guardar. */
+export function renderArticle(article: Omit<Article, 'id' | 'user_id'>) {
+	const urls = Object.entries(article.images).map(([key, { path }]) => [key, getFileUrl(path)]);
+	return renderTemplate(
+		article,
+		article,
+		article.data,
+		Object.fromEntries(urls) as Record<string, string>
+	);
+}
+
+const imageLinks = (article_id: string, images: ArticleImages) =>
+	Object.entries(images).map(([key, { id: file_id }]) => ({ article_id, key, file_id }));
+
+/** Crea un artículo desde un template activo; la base copia el Liquid y los campos del template. */
+export async function createArticle(template_id: string, { images, ...columns }: ArticleInput) {
 	const { data } = check(
 		await supabase
 			.from('articles')
-			.insert({
-				user_id: await userId(),
-				name: input.name,
-				expires_at: input.expires_at ?? null,
-				labels: input.labels ?? [],
-				fields: normalizeFields(input.fields ?? []),
-				template: input.template ?? '',
-				type: input.type ?? null
-			})
+			.insert({ ...columns, template_id, user_id: await userId() })
 			.select('id')
 			.single()
 	);
 	const id = data!.id as string;
-	if (input.fileIds?.length) {
-		const { error } = await supabase
+	const links = imageLinks(id, images);
+	if (!links.length) return;
+	const { error } = await supabase.from('article_files').insert(links);
+	if (error) {
+		// Evita dejar un artículo a medias sin sus imágenes.
+		await supabase.from('articles').delete().eq('id', id);
+		throw new Error(error.message);
+	}
+}
+
+/** Actualiza los datos y reemplaza el conjunto completo de imágenes. Primero vincula las nuevas y después desvincula las que
+ * sobran: si algo falla a mitad, el artículo no pierde las que ya tenía. No borra los archivos desvinculados. */
+export async function updateArticle(id: string, { images, ...columns }: ArticleInput) {
+	check(await supabase.from('articles').update(columns).eq('id', id).select('id').single());
+	const links = imageLinks(id, images);
+	if (links.length)
+		check(await supabase.from('article_files').upsert(links, { onConflict: 'article_id,key' }));
+	let unlink = supabase.from('article_files').delete().eq('article_id', id);
+	if (links.length) unlink = unlink.not('key', 'in', `(${links.map((l) => l.key).join(',')})`);
+	check(await unlink);
+}
+
+/** Borra los archivos indicados que no estén vinculados a ningún artículo. Si alguno falla, queda huérfano para la Limpieza. */
+export async function removeUnlinkedFiles(files: ArticleImages[string][]) {
+	if (!files.length) return;
+	const { data } = check(
+		await supabase
 			.from('article_files')
-			.insert(input.fileIds.map((file_id) => ({ article_id: id, file_id })));
-		if (error) {
-			// Evita dejar un artículo a medias sin sus archivos.
-			await supabase.from('articles').delete().eq('id', id);
-			throw new Error(error.message);
-		}
-	}
-	return id;
+			.select('file_id')
+			.in(
+				'file_id',
+				files.map((f) => f.id)
+			)
+	);
+	const linked = new Set((data ?? []).map((l) => l.file_id as string));
+	await Promise.allSettled(files.filter((f) => !linked.has(f.id)).map((f) => removeFile(f.path)));
 }
 
-/** Actualiza los campos indicados; si se pasa `fileIds` reemplaza el conjunto completo de archivos.
- * Primero vincula los nuevos y después desvincula los que sobran: si algo falla a mitad, el artículo
- * nunca queda sin los archivos que ya tenía (a lo sumo queda con alguno de más). */
-export async function updateArticle(id: string, input: Partial<ArticleInput>) {
-	const { fileIds, ...columns } = input;
-	if (columns.fields) columns.fields = normalizeFields(columns.fields);
-	if (Object.keys(columns).length)
-		check(await supabase.from('articles').update(columns).eq('id', id));
-	if (fileIds) {
-		if (fileIds.length) {
-			check(
-				await supabase.from('article_files').upsert(
-					fileIds.map((file_id) => ({ article_id: id, file_id })),
-					{ onConflict: 'article_id,file_id', ignoreDuplicates: true }
-				)
-			);
-		}
-		let unlink = supabase.from('article_files').delete().eq('article_id', id);
-		if (fileIds.length) unlink = unlink.not('file_id', 'in', `(${fileIds.join(',')})`);
-		check(await unlink);
-	}
-}
-
-/** Lista los artículos (más recientes primero). Funciona sin sesión; `label` filtra por etiqueta y `userId` por dueño. */
+/** Lista los artículos (más recientes primero). Funciona sin sesión; `userId` filtra por dueño. */
 export async function listArticles(
-	options: { label?: string; userId?: string; includeExpired?: boolean } = {}
-): Promise<Article[]> {
-	let query = supabase.from('articles').select(COLUMNS).eq('_deleted', false);
+	options: { userId?: string; includeExpired?: boolean } = {}
+): Promise<ArticleSummary[]> {
+	let query = supabase.from('articles').select(SUMMARY_COLUMNS).eq('_deleted', false);
 	if (options.userId) query = query.eq('user_id', options.userId);
-	if (options.label) query = query.contains('labels', [options.label]);
 	if (!options.includeExpired) query = query.or(`expires_at.is.null,expires_at.gt.${Date.now()}`);
 	const { data } = check(await query.order('created_at', { ascending: false }));
-	return ((data ?? []) as unknown as Row[]).map(toArticle);
+	return ((data ?? []) as unknown as Row<ArticleSummary>[]).map(withImages);
 }
 
-/** Un artículo con sus archivos, o null si no existe. */
+/** Un artículo con sus imágenes, o null si no existe. */
 export async function getArticle(id: string): Promise<Article | null> {
 	const { data } = check(
-		await supabase.from('articles').select(COLUMNS).eq('id', id).maybeSingle()
+		await supabase
+			.from('articles')
+			.select(`${SUMMARY_COLUMNS}, liquid, data`)
+			.eq('id', id)
+			.eq('_deleted', false)
+			.maybeSingle()
 	);
-	return data ? toArticle(data as unknown as Row) : null;
+	return data ? withImages(data as unknown as Row<Article>) : null;
 }
 
-/** Borra el artículo y toda su información: sus vínculos (en cascada) y sus archivos (del bucket y de `files_index`).
+/** Borra el artículo y toda su información: sus vínculos (en cascada) y sus imágenes (del bucket y de `files_index`).
  * Primero el artículo y después los archivos: si falla el borrado de alguno, queda huérfano y lo borra la Limpieza. */
 export async function removeArticle(id: string) {
 	const article = await getArticle(id);
 	if (!article) return;
 	check(await supabase.from('articles').delete().eq('id', id));
-	const failed: string[] = [];
-	for (const file of article.files) {
-		try {
-			await removeFile(file.path);
-		} catch {
-			failed.push(file.name);
-		}
-	}
-	if (failed.length)
+	const results = await Promise.allSettled(
+		Object.values(article.images).map((image) => removeFile(image.path))
+	);
+	const failed = results.filter((r) => r.status === 'rejected').length;
+	if (failed)
 		throw new Error(
-			`El artículo se borró, pero no se pudieron borrar estos archivos: ${failed.join(', ')}. Se borrarán en la limpieza.`
+			`El artículo se borró, pero no se pudieron borrar ${failed} de sus imágenes. Se borrarán en la limpieza.`
 		);
 }

@@ -10,16 +10,11 @@ Si el artículo no existe o no es del usuario, vuelve a /user/<user>/article. --
 	import ConfirmDialog from '#lib/components/shared/ConfirmDialog.svelte';
 	import Breadcrumb from '#lib/components/shared/Breadcrumb.svelte';
 	import ArticleForm from '#lib/features/articles/ArticleForm.svelte';
-	import { ARTICLE_TEMPLATES } from '#lib/features/articles/templates/index.ts';
 
-	let article = $state<Article | null>(null);
+	let article = $state.raw<Article | null>(null);
 	let error = $state('');
 	let confirmingDelete = $state(false);
 	let deleting = $state(false);
-	// Sin plantilla conocida se usa el formulario genérico.
-	const Form = $derived(
-		ARTICLE_TEMPLATES.find((t) => t.type === article?.type)?.form ?? ArticleForm
-	);
 
 	async function confirmDelete() {
 		deleting = true;
@@ -63,7 +58,7 @@ Si el artículo no existe o no es del usuario, vuelve a /user/<user>/article. --
 			items={[
 				{ label: 'Inicio', href: resolve('/') },
 				{ label: 'Artículos', href: resolve('/user/[user]/article', { user: page.params.user! }) },
-				{ label: article.name }
+				{ label: article.title }
 			]}
 		/>
 		<AppButton
@@ -84,5 +79,5 @@ Si el artículo no existe o no es del usuario, vuelve a /user/<user>/article. --
 		onconfirm={confirmDelete}
 		oncancel={() => (confirmingDelete = false)}
 	/>
-	<Form {article} />
+	<ArticleForm {article} />
 {/if}

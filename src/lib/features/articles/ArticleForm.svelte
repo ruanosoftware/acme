@@ -1,27 +1,29 @@
-<!-- Slice articles: formulario compartido para crear (sin `article`) o editar (con `article`) un artículo:
-nombre, expiración opcional, etiquetas (pills), campos dinámicos de la plantilla (`fields`) y archivos (se suben al momento; los quitados se borran de verdad al guardar).
-Al guardar vuelve a /user/<user>/article. -->
+<!-- Slice articles: formulario para crear (con `template`) o editar (con `article`) un artículo. Los inputs salen de los campos del template
+(texto o imagen); título, etiquetas y expiración son comunes a todos. Muestra una vista previa con los valores actuales.
+Las imágenes se suben al momento: las que no terminan en el artículo se borran al guardar o al salir. Al guardar vuelve a /user/<user>/article. -->
 <script lang="ts">
-	import TemplateEditor from '#lib/components/shared/TemplateEditor.svelte';
-	import ConfirmDialog from '#lib/components/shared/ConfirmDialog.svelte';
+	import { onDestroy, untrack } from 'svelte';
+	import ArticleFrame from '#lib/components/shared/ArticleFrame.svelte';
+	import Button from '#lib/components/shared/AppButton.svelte';
 	import FileUploader from '#lib/components/shared/FileUploader.svelte';
 	import TagInput from '#lib/components/shared/TagInput.svelte';
-	import StringListInput from '#lib/components/shared/StringListInput.svelte';
 	import { auth } from '#lib/features/auth/auth.svelte.ts';
-	import { removeFile, uploadFile } from '#lib/features/storage/storage.ts';
+	import { getFileUrl, IMAGE_TYPES, uploadFile } from '#lib/features/storage/storage.ts';
+	import type { Template } from '#lib/features/templates/templates.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { Block, BlockTitle, List, ListInput } from 'konsta/svelte';
-	import Button from '#lib/components/shared/AppButton.svelte';
 	import {
 		createArticle,
-		normalizeFields,
+		removeUnlinkedFiles,
 		renderArticle,
 		updateArticle,
-		type Article
+		type Article,
+		type ArticleImages
 	} from './articles.ts';
 
-	let { article }: { article?: Article } = $props();
+	let props: { template: Template; article?: never } | { article: Article; template?: never } =
+		$props();
 
 	// Valor inicial de datetime-local (hora local) a partir de ms epoch.
 	const toLocalInput = (ms: number | null) =>
@@ -29,63 +31,96 @@ Al guardar vuelve a /user/<user>/article. -->
 			? ''
 			: new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
-	type FileItem = { id: string; path: string; name: string };
+	// Se leen una sola vez: la página vuelve a montar el formulario si cambia el template o el artículo.
+	const { template, article } = untrack(() => ({ ...props }));
+	const { liquid, fields } = article ?? template;
+	const textFields = fields.filter((f) => f.type === 'text');
+	const imageFields = fields.filter((f) => f.type === 'image');
 
-	// svelte-ignore state_referenced_locally
-	let name = $state(article?.name ?? '');
-	// svelte-ignore state_referenced_locally
+	let title = $state(article?.title ?? '');
 	let expires = $state(toLocalInput(article?.expires_at ?? null)); // vacío = no expira
-	// svelte-ignore state_referenced_locally
-	let template = $state(article?.template ?? '');
-	// svelte-ignore state_referenced_locally
-	let labels = $state<string[]>(article?.labels ?? []);
-	// svelte-ignore state_referenced_locally
-	let fields = $state<string[]>([...(article?.fields ?? [])]);
-	// svelte-ignore state_referenced_locally
-	let type = $state(article?.type ?? ''); // vacío = sin tipo (null)
-	// svelte-ignore state_referenced_locally
-	let files = $state<FileItem[]>(
-		article?.files.map(({ id, path, name }) => ({ id, path, name })) ?? []
+	let labels = $state<string[]>([...(article?.labels ?? [])]);
+	let texts = $state<Record<string, string>>(
+		Object.fromEntries(textFields.map((f) => [f.key, article?.data[f.key] ?? '']))
 	);
-	let removed = $state<FileItem[]>([]); // archivos quitados: se borran al guardar
-	let toRemove = $state<FileItem | null>(null); // archivo pendiente de confirmar en el popup
+	let images = $state<ArticleImages>({ ...article?.images });
 	let busy = $state(false);
 	let error = $state('');
 
-	async function onupload(file: File) {
-		const { id, path } = await uploadFile(file);
-		files.push({ id, path, name: file.name });
+	// Archivos que pueden quedar sin uso: los que ya tenía el artículo y los subidos en esta edición.
+	const original = Object.values(article?.images ?? {});
+	const uploaded: ArticleImages[string][] = [];
+	let saved = false;
+	let destroyed = false;
+
+	const values = () => ({
+		title: title.trim(),
+		expires_at: expires ? new Date(expires).getTime() : null,
+		labels: $state.snapshot(labels),
+		data: Object.fromEntries(
+			Object.entries(texts)
+				.map(([key, text]) => [key, text.trim()])
+				.filter(([, text]) => text)
+		) as Record<string, string>,
+		images: $state.snapshot(images)
+	});
+
+	// Vista previa: se renderiza con los valores actuales poco después de dejar de escribir.
+	let preview = $state<{ html: string } | { error: string } | null>(null);
+	$effect(() => {
+		const draft = {
+			...values(),
+			liquid,
+			fields,
+			created_at: article?.created_at ?? new Date().toISOString()
+		};
+		let stale = false;
+		const timer = setTimeout(() => {
+			renderArticle(draft).then(
+				(html) => !stale && (preview = { html }),
+				(err) =>
+					!stale && (preview = { error: err instanceof Error ? err.message : 'Error inesperado' })
+			);
+		}, 300);
+		return () => {
+			stale = true;
+			clearTimeout(timer);
+		};
+	});
+
+	async function onupload(key: string, file: File) {
+		const image = await uploadFile(file);
+		uploaded.push(image);
+		// Si se salió del formulario durante la subida, ya no hay dónde usarla.
+		if (destroyed) await removeUnlinkedFiles([image]);
+		else images[key] = image;
 	}
 
-	function confirmRemove() {
-		if (!toRemove) return;
-		const file = toRemove;
-		files = files.filter((f) => f.id !== file.id);
-		removed.push(file);
-		toRemove = null;
-	}
+	// Al salir sin guardar se borran las subidas de esta edición (si se está guardando, lo decide `submit`).
+	onDestroy(() => {
+		destroyed = true;
+		if (!saved && !busy) void removeUnlinkedFiles(uploaded).catch(() => {});
+	});
 
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();
-		busy = true;
 		error = '';
+		const input = values();
+		const missing = fields.filter((f) => f.required && !input.data[f.key] && !input.images[f.key]);
+		if (!input.title) error = 'El título es obligatorio.';
+		else if (missing.length) error = `Falta completar: ${missing.map((f) => f.label).join(', ')}.`;
+		if (error) return;
+		busy = true;
 		try {
-			const values = {
-				name: name.trim(),
-				expires_at: expires ? new Date(expires).getTime() : null,
-				labels,
-				fields: normalizeFields(fields),
-				template,
-				type: type.trim() || null,
-				fileIds: files.map((f) => f.id)
-			};
-			if (article) await updateArticle(article.id, values);
-			else await createArticle(values);
-			// Ya desvinculados del artículo: se borran del bucket y de files_index.
-			for (const f of removed) await removeFile(f.path);
-			await goto(resolve('/user/[user]/article', { user: auth.session!.user.id }));
+			if (article) await updateArticle(article.id, input);
+			else await createArticle(template.id, input);
+			saved = true;
+			// Las imágenes reemplazadas o quitadas. Si falla no se avisa: el artículo ya está guardado y las borra la Limpieza.
+			await removeUnlinkedFiles([...original, ...uploaded]).catch(() => {});
+			if (!destroyed) await goto(resolve('/user/[user]/article', { user: auth.session!.user.id }));
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Error inesperado';
+			if (destroyed && !saved) await removeUnlinkedFiles(uploaded).catch(() => {});
 		} finally {
 			busy = false;
 		}
@@ -95,46 +130,71 @@ Al guardar vuelve a /user/<user>/article. -->
 <form onsubmit={submit} class="mx-auto w-full max-w-3xl">
 	<BlockTitle>{article ? 'Editar artículo' : 'Crear artículo'}</BlockTitle>
 	<List strongIos insetIos>
-		<ListInput label="Nombre" type="text" bind:value={name} required />
-		<ListInput label="Tipo (opcional)" type="text" bind:value={type} />
-		<ListInput label="Expira (opcional)" type="datetime-local" bind:value={expires} />
+		<ListInput label="Título *" type="text" bind:value={title} required />
+		{#each textFields as field (field.key)}
+			<ListInput
+				label={field.required ? `${field.label} *` : field.label}
+				type={field.multiline ? 'textarea' : 'text'}
+				inputStyle={field.multiline ? 'height: 8rem' : ''}
+				placeholder={field.example}
+				bind:value={texts[field.key]}
+				required={field.required}
+			/>
+		{/each}
 		<TagInput bind:tags={labels} />
-		<StringListInput bind:values={fields} />
-		<TemplateEditor
-			bind:value={template}
-			render={(t: string) =>
-				renderArticle({
-					...article,
-					name: name.trim(),
-					expires_at: expires ? new Date(expires).getTime() : null,
-					labels,
-					fields: normalizeFields(fields),
-					type: type.trim() || null,
-					template: t,
-					files
-				})}
-		/>
+		<ListInput label="Expira (opcional)" type="datetime-local" bind:value={expires} />
 	</List>
-	<Block class="space-y-2">
-		<FileUploader {onupload} label="Agregar archivo" />
-		<ul class="space-y-1 text-sm">
-			{#each files as f (f.id)}
-				<li class="flex items-center justify-between gap-2">
-					<span class="truncate">{f.name}</span>
-					<button type="button" class="text-danger" onclick={() => (toRemove = f)}>Quitar</button>
-				</li>
+
+	{#if imageFields.length}
+		<BlockTitle>Imágenes</BlockTitle>
+		<Block class="space-y-4">
+			{#each imageFields as field (field.key)}
+				{@const image = images[field.key]}
+				<div class="space-y-2">
+					<div class="flex items-center justify-between gap-3">
+						<p class="text-sm font-semibold">{field.label}{field.required ? ' *' : ''}</p>
+						<div class="w-40 shrink-0">
+							<FileUploader
+								onupload={(file: File) => onupload(field.key, file)}
+								accept={IMAGE_TYPES.join(',')}
+								label={image ? 'Modificar' : 'Subir imagen'}
+							/>
+						</div>
+					</div>
+					{#if image}
+						<div class="flex items-center gap-3">
+							<img
+								src={getFileUrl(image.path)}
+								alt={field.label}
+								class="h-16 w-16 rounded border object-cover"
+							/>
+							<button
+								type="button"
+								class="text-sm text-danger"
+								onclick={() => delete images[field.key]}
+							>
+								Quitar imagen
+							</button>
+						</div>
+					{/if}
+				</div>
 			{/each}
-		</ul>
-		{#if error}<p class="text-danger">{error}</p>{/if}
+		</Block>
+	{/if}
+
+	<BlockTitle>Vista previa</BlockTitle>
+	<Block>
+		{#if preview && 'error' in preview}
+			<p class="text-danger">{preview.error}</p>
+		{:else if preview}
+			<ArticleFrame html={preview.html} showLoader={false} />
+		{:else}
+			<p class="text-sm">Cargando…</p>
+		{/if}
+	</Block>
+
+	<Block class="space-y-2">
+		{#if error}<p class="text-danger" role="alert">{error}</p>{/if}
 		<Button type="submit" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</Button>
 	</Block>
 </form>
-
-<ConfirmDialog
-	opened={toRemove !== null}
-	title="Quitar archivo"
-	message={`¿Seguro que quieres quitar "${toRemove?.name ?? ''}"? Se borrará del almacenamiento al guardar.`}
-	confirmLabel="Quitar"
-	onconfirm={confirmRemove}
-	oncancel={() => (toRemove = null)}
-/>
