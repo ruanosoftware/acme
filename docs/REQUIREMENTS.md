@@ -142,7 +142,7 @@ Pagina publica creada desde un template, con sus propios datos.
 | Titulo | Obligatorio |
 | Expiracion | Fecha y hora; vacia = no expira |
 | Etiquetas | Lista en MAYUSCULAS, sin vacias ni duplicados (por defecto vacia) |
-| Template | Aquel con el que se creo; no cambia. El articulo guarda una copia de su Liquid y de sus campos |
+| Template | Aquel con el que se creo; no cambia. El articulo guarda una copia de su nombre (tipo de articulo, visible sin poder editarlo al editar), de su Liquid y de sus campos |
 | Datos | Un texto por campo de texto y una imagen por campo de imagen |
 
 * Un articulo tiene como maximo una imagen por campo, y cada imagen pertenece a un solo articulo

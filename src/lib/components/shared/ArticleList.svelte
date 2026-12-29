@@ -33,8 +33,6 @@
 </script>
 
 <main class="p-4">
-	<h1 class="mb-4 text-xl font-semibold">{q ? `Resultados para «${q}»` : 'Artículos'}</h1>
-
 	{#if error}
 		<p class="text-danger">{error}</p>
 	{:else if loading}
@@ -49,7 +47,7 @@
 		>
 			{#each shown as article (article.id)}
 				<a href={resolve('/articles/[id]', { id: article.id })}>
-					<Card class="!m-0">
+					<Card class="m-0!">
 						{@const image = withImage ? coverUrl(article) : undefined}
 						{#if image}
 							<img

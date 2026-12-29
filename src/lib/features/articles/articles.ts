@@ -20,6 +20,7 @@ export type ArticleSummary = {
 };
 
 export type Article = ArticleSummary & {
+	template_name: string; // copia del nombre del template (tipo de artículo)
 	liquid: string; // copia del Liquid del template
 	data: Record<string, string>; // textos por clave de campo
 };
@@ -69,7 +70,7 @@ export function coverUrl({ fields, images }: Pick<ArticleSummary, 'fields' | 'im
 }
 
 /** HTML del artículo. Sirve también para borradores sin guardar. */
-export function renderArticle(article: Omit<Article, 'id' | 'user_id'>) {
+export function renderArticle(article: Omit<Article, 'id' | 'user_id' | 'template_name'>) {
 	const urls = Object.entries(article.images).map(([key, { path }]) => [key, getFileUrl(path)]);
 	return renderTemplate(
 		article,
@@ -146,7 +147,7 @@ export async function getArticle(id: string): Promise<Article | null> {
 	const { data } = check(
 		await supabase
 			.from('articles')
-			.select(`${SUMMARY_COLUMNS}, liquid, data`)
+			.select(`${SUMMARY_COLUMNS}, template_name, liquid, data`)
 			.eq('id', id)
 			.eq('_deleted', false)
 			.maybeSingle()

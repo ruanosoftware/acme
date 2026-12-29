@@ -128,7 +128,14 @@ Las imágenes se suben al momento: las que no terminan en el artículo se borran
 </script>
 
 <form onsubmit={submit} class="mx-auto w-full max-w-3xl">
-	<BlockTitle>{article ? 'Editar artículo' : 'Crear artículo'}</BlockTitle>
+	<BlockTitle>
+		{article ? 'Editar artículo' : 'Crear artículo'}
+		{#if article?.template_name}
+			<span class="ml-2 rounded-full border px-2 py-0.5 text-xs font-normal">
+				{article.template_name}
+			</span>
+		{/if}
+	</BlockTitle>
 	<List strongIos insetIos>
 		<ListInput label="Título *" type="text" bind:value={title} required />
 		{#each textFields as field (field.key)}

@@ -101,7 +101,7 @@ Indice de los archivos del bucket `files`; la fila guarda los metadatos.
 | `expires_at` | Expiracion en milisegundos epoch; `null` = no expira |
 | `labels` | Array de strings (por defecto vacio) |
 | `template_id` | Template con el que se creo |
-| `liquid`, `fields` | Copia de los del template al crear el articulo |
+| `template_name`, `liquid`, `fields` | Copia del nombre, Liquid y campos del template al crear el articulo |
 | `data` | JSON con los textos por clave de campo: `{ "precio": "$ 10" }` |
 
 * Copia del template: la hace el trigger `articles_snapshot_template` al insertar (exige que el template este activo) y al modificar conserva la original. Asi los cambios del template no afectan a los articulos y el dueño no puede escribir Liquid propio, ni siquiera por la API
