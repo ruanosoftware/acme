@@ -35,7 +35,7 @@ Como se cumplen los requerimientos de [REQUIREMENTS.md](REQUIREMENTS.md). Las se
 * Solo se suben imagenes de articulos
 * Al subir se crea la fila en `files_index`; si falla, el archivo se elimina del bucket
 * Al eliminar un archivo se borra del bucket y de `files_index` (borrado real)
-* RLS de Storage: subir, modificar y borrar solo en la carpeta propia (`<userId>/`)
+* RLS de Storage: subir, ver (por API) y borrar solo en la carpeta propia (`<userId>/`); un admin puede ver y borrar cualquiera. Borrar requiere permiso de lectura ademas del de borrado
 
 ## Limpieza
 * Script `npm run cleanup`, que usa la secret key local (como `set-admin`); se ejecuta a mano o desde un cron externo (servidor o CI)
@@ -45,6 +45,8 @@ Como se cumplen los requerimientos de [REQUIREMENTS.md](REQUIREMENTS.md). Las se
   3. Objetos del bucket sin fila en `files_index` y con mas de 24 h; cubre las carpetas de usuarios borrados (al borrar un usuario, sus filas se borran en cascada, pero sus archivos quedan en el bucket)
 
 ## Tablas
+
+El esquema completo (tablas, RLS y Storage) esta en `supabase/migrations/20261228000000_esquema.sql` y los templates iniciales en `20261228010000_templates_iniciales.sql`; son para instalaciones desde cero y se ejecutan en ese orden en el SQL Editor. Los cambios posteriores van en migraciones nuevas.
 
 ### Convenciones comunes
 * Todas las tablas tienen `created_at`, `updated_at` y `_deleted` (marca de borrado logico; las consultas excluyen las filas marcadas, pero los borrados actuales son reales)
