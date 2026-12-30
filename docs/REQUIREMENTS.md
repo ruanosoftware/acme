@@ -33,7 +33,7 @@ Que hace el sistema, sin detalles tecnicos. El "como" esta en [IMPLEMENTATION.md
 ### Header
 * Diseño segun [header_req.md](header_req.md): fondo blanco, borde inferior, fijo arriba; icono y nombre de la app a la izquierda, buscador al centro; a la derecha, con sesion, el avatar y el boton de menu (hamburguesa)
 * Menu, solo con sesion (desplegable en escritorio, panel lateral derecho en movil), con: "Mis artículos" (→ `/user/<userId>/articles`), "Admin" (→ `/admin`, solo admins) y "Salir" (cierra la sesion); el item de la pagina actual se marca
-* Sin sesion muestra a la derecha el boton "Ingresar", sin menu
+* Sin sesion muestra a la derecha el boton "Ingresar" (en movil, solo un icono), sin menu
 * Con sesion muestra un avatar con las iniciales del usuario; al pulsarlo abre un dialogo modal con nombre y apellido, email, rol (consultados al abrir) y los botones "Cerrar" y "Cerrar sesion"
 * Buscador de articulos: campo centrado en escritorio (atajo `Ctrl K` / `Cmd K`) e icono que abre una barra en movil; al enviar lleva a `/?q=<texto>`, donde el inicio lista los articulos vigentes cuyo titulo o etiquetas contienen el texto (sin distinguir mayusculas)
 * Las notificaciones quedan fuera hasta que exista esa funcion

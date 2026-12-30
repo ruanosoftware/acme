@@ -3,7 +3,7 @@
 ## Header items:
 - Application Icon + Application name, with link to home "/". To the left
 - Item search. Centered
-- Button "Ingresar", to the right, only when not logged
+- Button "Ingresar" (only icon when mobile layout), to the right, only when not logged
 - User avatar, when logged. To the right.
 - Hamburguer icon, when logged. To the right.
 

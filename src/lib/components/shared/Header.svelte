@@ -175,9 +175,25 @@
 			{:else}
 				<a
 					href={resolve('/login')}
-					class="inline-flex h-11 items-center rounded-xl bg-primary-500 px-5 font-medium text-ink hover:bg-primary-700 hover:text-white {ring}"
+					aria-label="Ingresar"
+					class="inline-flex size-11 items-center justify-center rounded-xl bg-primary-500 font-medium text-ink hover:bg-primary-700 hover:text-white md:w-auto md:px-5 {ring}"
 				>
-					Ingresar
+					<!-- En móvil solo el ícono; desde md, el texto -->
+					<svg
+						class="md:hidden"
+						width="24"
+						height="24"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
+					</svg>
+					<span class="hidden md:inline">Ingresar</span>
 				</a>
 			{/if}
 		</div>
