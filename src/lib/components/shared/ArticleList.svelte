@@ -1,12 +1,10 @@
-<!-- Lista pública de todos los artículos vigentes (sin filtros por ahora). Por defecto, grilla de cards con el título (/articles); con `withImage`, columna vertical de cards con la primera imagen del artículo y el título (home). -->
+<!-- Lista pública de los artículos vigentes: columna vertical de cards con la primera imagen del artículo y el título (home). Filtra por ?q=. -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { Card } from 'konsta/svelte';
 	import { coverUrl, listArticles, type ArticleSummary } from '#lib/features/articles/articles.ts';
-
-	let { withImage = false }: { withImage?: boolean } = $props();
 
 	let articles = $state<ArticleSummary[]>([]);
 	let loading = $state(true);
@@ -40,15 +38,11 @@
 	{:else if shown.length === 0}
 		<p>{q ? `No hay resultados para «${q}».` : 'No hay artículos.'}</p>
 	{:else}
-		<div
-			class={withImage
-				? 'mx-auto flex max-w-md flex-col gap-4'
-				: 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),20rem))] justify-center gap-4'}
-		>
+		<div class="mx-auto flex max-w-md flex-col gap-4">
 			{#each shown as article (article.id)}
 				<a href={resolve('/articles/[id]', { id: article.id })}>
 					<Card class="m-0!">
-						{@const image = withImage ? coverUrl(article) : undefined}
+						{@const image = coverUrl(article)}
 						{#if image}
 							<img
 								src={image}

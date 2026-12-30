@@ -33,12 +33,12 @@
 
 	const ring = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300';
 
-	/** Busca en /articles por nombre o etiqueta (el filtro lo aplica la lista). */
+	/** Busca en el inicio por nombre o etiqueta (el filtro lo aplica la lista). */
 	function search(e: SubmitEvent) {
 		e.preventDefault();
 		const q = query.trim();
 		searchOpen = false;
-		void goto(q ? resolve(`/articles?q=${encodeURIComponent(q)}`) : resolve('/articles'));
+		void goto(q ? resolve(`/?q=${encodeURIComponent(q)}`) : resolve('/'));
 	}
 
 	function openMobileSearch() {
@@ -162,7 +162,7 @@
 			{#if initials}
 				<button
 					type="button"
-					class="flex size-10 items-center justify-center rounded-full bg-secondary-50 text-sm font-semibold text-secondary-700 hover:bg-secondary-100 {ring}"
+					class="hover:bg-secondary-100 flex size-10 items-center justify-center rounded-full bg-secondary-50 text-sm font-semibold text-secondary-700 {ring}"
 					aria-label="Ver datos del usuario"
 					aria-haspopup="dialog"
 					onclick={() => {

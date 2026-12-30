@@ -1,6 +1,6 @@
 <!-- Ruta /articles/<id>: página pública que renderiza la plantilla (Liquid) del artículo completa, incluyendo <style>, <script> e <iframe>.
 El HTML se muestra con ArticleFrame (iframe con sandbox, aislado de la sesión y del almacenamiento de la app).
-Si el artículo no existe o expiró muestra "Artículo no encontrado". Arriba muestra un botón "Volver" (a la página anterior, o a la lista de artículos si se entró directo) y, si quien lo ve es su autor o un admin, los botones "Editar" y "Borrar" (con confirmación), que elimina el artículo y vuelve a la lista. -->
+Si el artículo no existe o expiró muestra "Artículo no encontrado". Arriba muestra un botón "Volver" (a la página anterior, o al inicio si se entró directo) y, si quien lo ve es su autor o un admin, los botones "Editar" y "Borrar" (con confirmación), que elimina el artículo y vuelve al inicio. -->
 <script lang="ts">
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
@@ -23,10 +23,10 @@ Si el artículo no existe o expiró muestra "Artículo no encontrado". Arriba mu
 	let notFound = $state(false);
 	let error = $state('');
 
-	// Volver: a la página anterior de la app; si se entró directo (sin historial propio), a la lista de artículos.
+	// Volver: a la página anterior de la app; si se entró directo (sin historial propio), al inicio.
 	let canGoBack = false;
 	afterNavigate(({ from }) => (canGoBack = from !== null));
-	const back = () => (canGoBack ? history.back() : goto(resolve('/articles')));
+	const back = () => (canGoBack ? history.back() : goto(resolve('/')));
 
 	const canManage = $derived(
 		!!authorId && (auth.session?.user.id === authorId || auth.role === 'admin')
@@ -38,7 +38,7 @@ Si el artículo no existe o expiró muestra "Artículo no encontrado". Arriba mu
 		deleting = true;
 		try {
 			await removeArticle(page.params.id!);
-			await goto(resolve('/articles'));
+			await goto(resolve('/'));
 		} catch (e) {
 			error = e instanceof Error ? e.message : 'Error al borrar el artículo';
 		} finally {

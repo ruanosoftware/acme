@@ -1,9 +1,8 @@
 {
   "permissions": {
     "deny": [
-      "Read(./docs/Reqs_human.md)",
-      "Bash(cat docs/Reqs_human.md)",
-      "Bash(cat ./docs/Reqs_human.md)"
+      "Edit(./docs/entidades_req.md)",
+      "Edit(./docs/pages_req.md)"
     ]
   }
 }

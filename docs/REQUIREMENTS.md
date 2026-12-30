@@ -19,7 +19,6 @@ Que hace el sistema, sin detalles tecnicos. El "como" esta en [IMPLEMENTATION.md
 |---|---|---|---|
 | `/` | Publica | — | Lista vertical de cards con los articulos disponibles (ver [Home](#home)) |
 | `/login` | Publica | — | Entrar / registrarse |
-| `/articles` | Publica | — | Lista publica de articulos vigentes (cards con el titulo) |
 | `/articles/<id>` | Publica | "Articulo no encontrado" si no existe o expiro | Articulo renderizado |
 | `/user/<userId>/articles` | Sesion y ser `<userId>` o admin | sin sesion → `/login`; otro usuario sin rol `admin` → `/` | Gestion de los articulos de `<userId>` |
 | `/user/<userId>/articles/new` | Sesion y ser `<userId>` | sin sesion → `/login`; otro usuario → `/` | Crear articulo |
@@ -33,10 +32,10 @@ Que hace el sistema, sin detalles tecnicos. El "como" esta en [IMPLEMENTATION.md
 
 ### Header
 * Estilos segun [header-spec.md](header-spec.md): fondo blanco, borde inferior, fijo arriba; boton de menu (hamburguesa), icono y nombre de la app
-* Menu (desplegable en escritorio, panel lateral en movil) con: "Inicio", "Articulos" y, con sesion, "Administra Articulos" (→ `/user/<userId>/articles`), "Admin" (solo admins) y cerrar sesion; el item de la pagina actual se marca
+* Menu (desplegable en escritorio, panel lateral en movil) con: "Inicio" y, con sesion, "Administra Articulos" (→ `/user/<userId>/articles`), "Admin" (solo admins) y cerrar sesion; el item de la pagina actual se marca
 * Sin sesion muestra el boton "Entrar"
 * Con sesion muestra un avatar con las iniciales del usuario; al pulsarlo abre un dialogo modal con nombre y apellido, email, rol (consultados al abrir) y los botones "Cerrar" y "Cerrar sesion"
-* Buscador de articulos: campo centrado en escritorio (atajo `Ctrl K` / `Cmd K`) e icono que abre una barra en movil; al enviar lleva a `/articles?q=<texto>`, que lista los articulos vigentes cuyo titulo o etiquetas contienen el texto (sin distinguir mayusculas)
+* Buscador de articulos: campo centrado en escritorio (atajo `Ctrl K` / `Cmd K`) e icono que abre una barra en movil; al enviar lleva a `/?q=<texto>`, donde el inicio lista los articulos vigentes cuyo titulo o etiquetas contienen el texto (sin distinguir mayusculas)
 * Las notificaciones de la spec quedan fuera hasta que exista esa funcion
 
 ### Home (`/`)

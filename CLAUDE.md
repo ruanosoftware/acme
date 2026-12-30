@@ -14,3 +14,5 @@
 
 - Usar docs/REQUIREMENTS.md como fuente de verdad de los requerimientos de negocio (el "que")
 - Usar docs/IMPLEMENTATION.md como fuente de verdad de las decisiones tecnicas (el "como")
+- Consultar docs/pages_req.md (paginas, rutas y acceso) y docs/entidades_req.md (entidades) como fuente de verdad de los requerimientos. Los escriben solo personas: la IA los lee pero no los modifica
+- Si otro documento o el codigo contradice a pages_req.md o entidades_req.md, mandan estos dos: avisar al usuario de la diferencia
