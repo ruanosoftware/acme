@@ -14,6 +14,7 @@
 
 {#if auth.role === 'admin'}
 	<main class="mx-auto flex max-w-5xl flex-col gap-2 p-4">
+		<a class="text-secondary-500 underline" href={resolve('/admin/articles')}>Artículos</a>
 		<a class="text-secondary-500 underline" href={resolve('/admin/users')}>Usuarios</a>
 		<a class="text-secondary-500 underline" href={resolve('/admin/templates')}>Templates</a>
 	</main>

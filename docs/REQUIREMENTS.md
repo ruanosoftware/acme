@@ -21,17 +21,19 @@ Que hace el sistema, sin detalles tecnicos. El "como" esta en [IMPLEMENTATION.md
 | `/login` | Publica | — | Entrar / registrarse |
 | `/articles` | Publica | — | Lista publica de articulos vigentes (cards con el titulo) |
 | `/articles/<id>` | Publica | "Articulo no encontrado" si no existe o expiro | Articulo renderizado |
-| `/user/<userId>/article` | Sesion y ser `<userId>` | sin sesion → `/login`; otro usuario → `/` | Gestion de los articulos propios |
-| `/user/<userId>/article/new` | Igual que la anterior | Igual que la anterior | Crear articulo |
-| `/user/<userId>/article/<id>` | Igual que la anterior; ademas el articulo debe existir y ser del usuario | si no → `/user/<userId>/article` | Editar articulo |
-| `/admin` | Rol `admin` | sin sesion → `/login`; sin rol → `/` | Enlaces a `/admin/users` y `/admin/templates` |
+| `/user/<userId>/articles` | Sesion y ser `<userId>` o admin | sin sesion → `/login`; otro usuario sin rol `admin` → `/` | Gestion de los articulos de `<userId>` |
+| `/user/<userId>/articles/new` | Sesion y ser `<userId>` | sin sesion → `/login`; otro usuario → `/` | Crear articulo |
+| `/user/<userId>/articles/<id>` | Sesion y ser `<userId>` o admin; el articulo debe existir y ser de `<userId>` | sin sesion → `/login`; otro usuario sin rol `admin` → `/`; si el articulo no existe o no es de `<userId>` → `/user/<userId>/articles` | Editar articulo |
+| `/admin` | Rol `admin` | sin sesion → `/login`; sin rol → `/` | Enlaces a `/admin/articles`, `/admin/users` y `/admin/templates` |
+| `/admin/articles` | Igual que `/admin` | Igual que `/admin` | Tabla con los articulos de todos los usuarios |
 | `/admin/users` | Igual que `/admin` | Igual que `/admin` | Tabla de usuarios |
 | `/admin/templates` | Igual que `/admin` | Igual que `/admin` | Tabla de templates |
 | `/admin/templates/<id>` | Igual que `/admin`; el template debe existir | si no existe → `/admin/templates` | Editar template (`new` = crear) |
+| `/palette` | Publica (no hay enlaces a ella) | — | Muestra la paleta de colores |
 
 ### Header
 * Estilos segun [header-spec.md](header-spec.md): fondo blanco, borde inferior, fijo arriba; boton de menu (hamburguesa), icono y nombre de la app
-* Menu (desplegable en escritorio, panel lateral en movil) con: "Inicio", "Articulos" y, con sesion, "Administra Articulos" (→ `/user/<userId>/article`), "Admin" (solo admins) y cerrar sesion; el item de la pagina actual se marca
+* Menu (desplegable en escritorio, panel lateral en movil) con: "Inicio", "Articulos" y, con sesion, "Administra Articulos" (→ `/user/<userId>/articles`), "Admin" (solo admins) y cerrar sesion; el item de la pagina actual se marca
 * Sin sesion muestra el boton "Entrar"
 * Con sesion muestra un avatar con las iniciales del usuario; al pulsarlo abre un dialogo modal con nombre y apellido, email, rol (consultados al abrir) y los botones "Cerrar" y "Cerrar sesion"
 * Buscador de articulos: campo centrado en escritorio (atajo `Ctrl K` / `Cmd K`) e icono que abre una barra en movil; al enviar lleva a `/articles?q=<texto>`, que lista los articulos vigentes cuyo titulo o etiquetas contienen el texto (sin distinguir mayusculas)
@@ -42,12 +44,15 @@ Que hace el sistema, sin detalles tecnicos. El "como" esta en [IMPLEMENTATION.md
 * Cada card muestra la primera imagen cargada del articulo (segun el orden de los campos de su template) y su titulo
 * Si el articulo no tiene imagenes, la card muestra solo el titulo
 
-### Gestion de articulos (`/user/<userId>/article`)
-* Tabla con los articulos del usuario, incluidos los expirados (marcados): titulo, etiquetas, cantidad de imagenes y expiracion
-* Boton "Crear Articulo" → `/user/<userId>/article/new`
+### Gestion de articulos (`/user/<userId>/articles`)
+* Tabla con los articulos de `<userId>`, incluidos los expirados (marcados): titulo, etiquetas, cantidad de imagenes y expiracion
+* Boton "Crear Articulo" → `/user/<userId>/articles/new` (solo lo ve el dueño)
 * Cada fila tiene:
-  * "Editar" → `/user/<userId>/article/<id>`
+  * "Editar" → `/user/<userId>/articles/<id>`
   * "Borrar": pide confirmacion con un popup propio (no el nativo del navegador) y borra el articulo segun [Articulo](#articulo)
+
+### Lista completa de articulos (`/admin/articles`)
+* La misma tabla de la gestion de articulos, con los de todos los usuarios, incluidos los expirados, mas una columna con el autor (nombre y apellido); permite editar y borrar, no crear
 
 ### Formulario de articulo (crear y editar)
 * Al crear se elige un template activo en un dropdown; al cambiarlo se empieza un formulario nuevo. Despues de crear el articulo no se puede cambiar
@@ -60,13 +65,13 @@ Que hace el sistema, sin detalles tecnicos. El "como" esta en [IMPLEMENTATION.md
 * Solo se valida que los campos obligatorios esten completos; los textos no tienen formato (precios, telefonos, etc. son texto)
 * Vista previa del articulo con los valores actuales del formulario (aunque no esten guardados), igual que en la vista publica
 * El usuario no ve ni edita el Liquid
-* Al guardar se publica (no hay borradores), las imagenes quitadas o reemplazadas se borran definitivamente y se vuelve a `/user/<userId>/article`
+* Al guardar se publica (no hay borradores), las imagenes quitadas o reemplazadas se borran definitivamente y se vuelve a `/user/<userId>/articles`
 * Al salir del formulario sin guardar, las imagenes subidas en esa edicion se borran; ver tambien [Limpieza](#limpieza)
 
 ### Vista publica (`/articles/<id>`)
 * Muestra el articulo renderizado: el Liquid copiado de su template con los datos del articulo
 * El Liquid puede incluir estilos, scripts y contenido embebido, pero nunca puede acceder a la sesion ni a los datos de la app
-* Si quien ve el articulo es su autor, se muestra un boton "Editar" sobre el articulo que lleva al formulario de edicion; los demas usuarios no lo ven
+* Si quien ve el articulo es su autor o un admin, se muestran sobre el articulo los botones "Editar" (lleva al formulario de edicion) y "Borrar"; los demas usuarios no los ven
 
 ### Administracion de templates (`/admin/templates`)
 * Tabla con nombre, descripcion, cantidad de campos y si esta activo; botones crear, editar, activar/desactivar y borrar (con confirmacion)
@@ -83,7 +88,7 @@ Que hace el sistema, sin detalles tecnicos. El "como" esta en [IMPLEMENTATION.md
 * Solo se aceptan imagenes JPEG, PNG, WebP, GIF y AVIF (SVG no, porque puede contener scripts), de hasta 5 MB
 * Cada archivo tiene un link publico permanente (no caduca) que se puede compartir
 * La subida solo funciona con conexion (no hay cola offline)
-* Un usuario solo puede manejar sus propios archivos
+* Un usuario solo puede manejar sus propios archivos; un admin tambien los de otros al editar o borrar sus articulos (lo que sube queda a nombre del dueño del articulo)
 * Al eliminar un archivo se borra definitivamente y se quita de los articulos
 * Todo archivo debe pertenecer a algun articulo; los que no, se borran en la [Limpieza](#limpieza)
 
@@ -146,7 +151,7 @@ Pagina publica creada desde un template, con sus propios datos.
 | Datos | Un texto por campo de texto y una imagen por campo de imagen |
 
 * Un articulo tiene como maximo una imagen por campo, y cada imagen pertenece a un solo articulo
-* Solo se pueden vincular archivos propios
-* Un admin puede borrar articulos ajenos, pero no editarlos
+* Solo se pueden vincular archivos del dueño del articulo
+* Un admin puede editar y borrar articulos ajenos (no crearlos a nombre de otro); el articulo sigue siendo de su dueño
 * Expirado = su expiracion ya paso: no aparece en las listas publicas ni en `/articles/<id>`; en la gestion del dueño se muestra marcado hasta que la [Limpieza](#limpieza) lo borra
 * **Requisito obligatorio:** al eliminar un articulo se eliminan definitivamente todas sus imagenes. Aplica al boton "Borrar" y a la [Limpieza](#limpieza) de expirados

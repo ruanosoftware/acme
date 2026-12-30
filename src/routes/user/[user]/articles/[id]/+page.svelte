@@ -1,5 +1,5 @@
-<!-- Ruta /user/<user>/article/<id>: página protegida solo para su dueño (el usuario de la ruta) para editar un artículo propio. Incluye un botón "Borrar" (con confirmación) que elimina el artículo y vuelve a la lista.
-Si el artículo no existe o no es del usuario, vuelve a /user/<user>/article. -->
+<!-- Ruta /user/<user>/articles/<id>: página protegida para su dueño (el usuario de la ruta) o un admin, para editar un artículo. Incluye un botón "Borrar" (con confirmación) que elimina el artículo y vuelve a la lista.
+Si el artículo no existe o no es del usuario de la ruta, vuelve a /user/<user>/articles. -->
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
@@ -20,7 +20,7 @@ Si el artículo no existe o no es del usuario, vuelve a /user/<user>/article. --
 		deleting = true;
 		try {
 			await removeArticle(page.params.id!);
-			await goto(resolve('/user/[user]/article', { user: page.params.user! }));
+			await goto(resolve('/user/[user]/articles', { user: page.params.user! }));
 		} catch (e) {
 			error = e instanceof Error ? e.message : 'Error al borrar el artículo';
 		} finally {
@@ -29,21 +29,24 @@ Si el artículo no existe o no es del usuario, vuelve a /user/<user>/article. --
 		}
 	}
 
-	// Redirige cuando ya se sabe quién es el usuario: sin sesión a /login, si no es el dueño de la ruta a /.
+	const allowed = $derived(
+		!!auth.session && (auth.session.user.id === page.params.user || auth.role === 'admin')
+	);
+
+	// Redirige cuando ya se sabe quién es el usuario: sin sesión a /login, si no es el dueño de la ruta ni admin a /.
 	$effect(() => {
 		if (auth.loading) return;
 		if (!auth.session) void goto(resolve('/login'));
-		else if (auth.session.user.id !== page.params.user) void goto(resolve('/'));
+		else if (!allowed && !auth.roleLoading) void goto(resolve('/'));
 	});
 
 	// Carga el artículo al haber sesión.
 	$effect(() => {
-		const userId = auth.session?.user.id === page.params.user ? auth.session?.user.id : undefined;
-		if (!userId) return;
+		if (!allowed) return;
 		getArticle(page.params.id!).then(
 			(a) => {
-				if (a && a.user_id === userId) article = a;
-				else void goto(resolve('/user/[user]/article', { user: page.params.user! }));
+				if (a && a.user_id === page.params.user) article = a;
+				else void goto(resolve('/user/[user]/articles', { user: page.params.user! }));
 			},
 			(e: Error) => (error = e.message)
 		);
@@ -52,12 +55,12 @@ Si el artículo no existe o no es del usuario, vuelve a /user/<user>/article. --
 
 {#if error}
 	<p class="p-4 text-danger">{error}</p>
-{:else if article}
+{:else if allowed && article}
 	<div class="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 px-4 pt-4">
 		<Breadcrumb
 			items={[
 				{ label: 'Inicio', href: resolve('/') },
-				{ label: 'Artículos', href: resolve('/user/[user]/article', { user: page.params.user! }) },
+				{ label: 'Artículos', href: resolve('/user/[user]/articles', { user: page.params.user! }) },
 				{ label: article.title }
 			]}
 		/>

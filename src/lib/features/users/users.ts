@@ -64,6 +64,18 @@ export async function listUsersPage(
 	return { users: (data ?? []) as UserProfile[], total: count ?? 0 };
 }
 
+/** Nombre completo por id de usuario (RLS: solo un admin ve los de otros). Sin nombre ni apellido, "—". */
+export async function getUserNames(ids: string[]): Promise<Record<string, string>> {
+	if (!ids.length) return {};
+	const { data } = check(await supabase.from('users').select(COLUMNS).in('id', ids));
+	return Object.fromEntries(
+		((data ?? []) as UserProfile[]).map((u) => [
+			u.id,
+			[u.firstname, u.lastname].filter(Boolean).join(' ') || '—'
+		])
+	);
+}
+
 /** Solo admins: cambia el rol de un usuario (la base rechaza a quien no lo sea). */
 export async function setUserRole(id: string, role: Role) {
 	check(await supabase.from('users').update({ role }).eq('id', id));

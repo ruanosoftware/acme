@@ -24,7 +24,7 @@ Como se cumplen los requerimientos de [REQUIREMENTS.md](REQUIREMENTS.md). Las se
   * Un campo sin completar no se define, asi `{% if data.precio %}` es falso
   * Los valores se escapan siempre; para respetar los saltos de linea de un texto usar `white-space: pre-line` en el CSS
   * El HTML resultante (incluidos `<style>`, `<script>` e `<iframe>`) se muestra en un iframe con sandbox sin `allow-same-origin` (`ArticleFrame`): no accede a la sesion ni al almacenamiento de la app
-  * El boton "Editar" del autor esta en la pagina, no dentro de `ArticleFrame`
+  * El boton "Editar" (autor o admin) esta en la pagina, no dentro de `ArticleFrame`
 * `/admin/users`: paginacion en servidor
 
 ## Storage
@@ -35,7 +35,7 @@ Como se cumplen los requerimientos de [REQUIREMENTS.md](REQUIREMENTS.md). Las se
 * Solo se suben imagenes de articulos
 * Al subir se crea la fila en `files_index`; si falla, el archivo se elimina del bucket
 * Al eliminar un archivo se borra del bucket y de `files_index` (borrado real)
-* RLS de Storage: subir, ver (por API) y borrar solo en la carpeta propia (`<userId>/`); un admin puede ver y borrar cualquiera. Borrar requiere permiso de lectura ademas del de borrado
+* RLS de Storage: subir, ver (por API) y borrar solo en la carpeta propia (`<userId>/`); un admin puede subir, ver y borrar en cualquiera. Borrar requiere permiso de lectura ademas del de borrado
 
 ## Limpieza
 * Script `npm run cleanup`, que usa la secret key local (como `set-admin`); se ejecuta a mano o desde un cron externo (servidor o CI)
@@ -46,7 +46,7 @@ Como se cumplen los requerimientos de [REQUIREMENTS.md](REQUIREMENTS.md). Las se
 
 ## Tablas
 
-El esquema completo (tablas, RLS y Storage) esta en `supabase/migrations/20261228000000_esquema.sql` y los templates iniciales en `20261228010000_templates_iniciales.sql`; son para instalaciones desde cero y se ejecutan en ese orden en el SQL Editor. Los cambios posteriores van en migraciones nuevas.
+El esquema completo (tablas, RLS y Storage) esta en `supabase/migrations/20261228000000_esquema.sql` y los templates iniciales en `20261228010000_templates_iniciales.sql`; son para instalaciones desde cero y se ejecutan en ese orden en el SQL Editor. Los cambios posteriores van en migraciones nuevas, que se ejecutan despues en orden de nombre.
 
 ### Convenciones comunes
 * Todas las tablas tienen `created_at`, `updated_at` y `_deleted` (marca de borrado logico; las consultas excluyen las filas marcadas, pero los borrados actuales son reales)
@@ -105,12 +105,12 @@ Indice de los archivos del bucket `files`; la fila guarda los metadatos.
 | `data` | JSON con los textos por clave de campo: `{ "precio": "$ 10" }` |
 
 * Copia del template: la hace el trigger `articles_snapshot_template` al insertar (exige que el template este activo) y al modificar conserva la original. Asi los cambios del template no afectan a los articulos y el dueño no puede escribir Liquid propio, ni siquiera por la API
-* RLS: ademas del dueño, un admin puede borrar
+* RLS: ademas del dueño, un admin puede modificar y borrar. `user_id` no cambia al modificar
 * Los campos obligatorios se validan solo en el cliente
 
 ### `article_files`
 Imagenes de cada articulo: `article_id`, `key` (clave del campo) y `file_id`.
 
 * Clave primaria (`article_id`, `key`): una imagen por campo; `file_id` es unico: cada archivo en un solo articulo
-* Solo se pueden vincular archivos propios
+* Solo se pueden vincular archivos del dueño del articulo
 * Al eliminar un articulo se borran sus archivos (bucket y `files_index`) y sus filas de `article_files`

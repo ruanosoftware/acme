@@ -1,6 +1,6 @@
 <!-- Ruta /articles/<id>: página pública que renderiza la plantilla (Liquid) del artículo completa, incluyendo <style>, <script> e <iframe>.
 El HTML se muestra con ArticleFrame (iframe con sandbox, aislado de la sesión y del almacenamiento de la app).
-Si el artículo no existe o expiró muestra "Artículo no encontrado". Arriba muestra un botón "Volver" (a la página anterior, o a la lista de artículos si se entró directo) y, si quien lo ve es su autor, un botón "Editar". El autor o un admin ven además "Borrar" (con confirmación), que elimina el artículo y vuelve a la lista. -->
+Si el artículo no existe o expiró muestra "Artículo no encontrado". Arriba muestra un botón "Volver" (a la página anterior, o a la lista de artículos si se entró directo) y, si quien lo ve es su autor o un admin, los botones "Editar" y "Borrar" (con confirmación), que elimina el artículo y vuelve a la lista. -->
 <script lang="ts">
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
@@ -18,7 +18,7 @@ Si el artículo no existe o expiró muestra "Artículo no encontrado". Arriba mu
 	} from '#lib/features/articles/articles.ts';
 
 	let html = $state('');
-	let authorId = $state(''); // dueño del artículo, para mostrar "Editar" solo a él
+	let authorId = $state(''); // dueño del artículo, para mostrar "Editar" y "Borrar"
 	let loading = $state(true);
 	let notFound = $state(false);
 	let error = $state('');
@@ -28,7 +28,7 @@ Si el artículo no existe o expiró muestra "Artículo no encontrado". Arriba mu
 	afterNavigate(({ from }) => (canGoBack = from !== null));
 	const back = () => (canGoBack ? history.back() : goto(resolve('/articles')));
 
-	const canDelete = $derived(
+	const canManage = $derived(
 		!!authorId && (auth.session?.user.id === authorId || auth.role === 'admin')
 	);
 	let confirmingDelete = $state(false);
@@ -78,12 +78,12 @@ Si el artículo no existe o expiró muestra "Artículo no encontrado". Arriba mu
 			Volver
 		</Button>
 		<div class="flex items-center gap-2">
-			{#if auth.session?.user.id === authorId && authorId}
+			{#if canManage}
 				<Button
 					small
 					tonal
 					class="inline-flex w-auto items-center"
-					href={resolve('/user/[user]/article/[id]', { user: authorId, id: page.params.id! })}
+					href={resolve('/user/[user]/articles/[id]', { user: authorId, id: page.params.id! })}
 				>
 					<svg
 						class="mr-1 h-4 w-4"
@@ -100,8 +100,6 @@ Si el artículo no existe o expiró muestra "Artículo no encontrado". Arriba mu
 					</svg>
 					Editar
 				</Button>
-			{/if}
-			{#if canDelete}
 				<Button
 					small
 					tonal

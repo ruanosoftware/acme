@@ -1,17 +1,8 @@
-<!-- Ruta /palette: showcase de la paleta de colores (docs/paleta-colores.md). Solo para admins y sin enlaces desde la app: se entra escribiendo la URL.
+<!-- Ruta /palette: showcase de la paleta de colores (docs/paleta-colores.md). Pública y sin enlaces desde la app: se entra escribiendo la URL.
 Las clases de color van completas en cada entrada para que Tailwind las detecte. -->
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { auth } from '#lib/features/auth/auth.svelte.ts';
 	import Button from '#lib/components/shared/AppButton.svelte';
-
-	// Redirige cuando ya se sabe quién es el usuario: sin sesión a /login, sin rol admin a /.
-	$effect(() => {
-		if (auth.loading || auth.roleLoading) return;
-		if (!auth.session) void goto(resolve('/login'));
-		else if (auth.role !== 'admin') void goto(resolve('/'));
-	});
 
 	type Swatch = { token: string; hex: string; use: string; bg: string; fg: string };
 	const groups: { title: string; swatches: Swatch[] }[] = [
@@ -170,52 +161,50 @@ Las clases de color van completas en cada entrada para que Tailwind las detecte.
 	];
 </script>
 
-{#if auth.role === 'admin'}
-	<main class="mx-auto max-w-5xl p-4">
-		<h1 class="font-display text-2xl font-semibold">Paleta de colores</h1>
-		<p class="mb-6 text-ink-muted">
-			Tokens definidos en <code>layout.css</code> (fuente: <code>docs/paleta-colores.md</code>).
-		</p>
+<main class="mx-auto max-w-5xl p-4">
+	<h1 class="font-display text-2xl font-semibold">Paleta de colores</h1>
+	<p class="mb-6 text-ink-muted">
+		Tokens definidos en <code>layout.css</code> (fuente: <code>docs/paleta-colores.md</code>).
+	</p>
 
-		{#each groups as group (group.title)}
-			<section class="mb-8">
-				<h2 class="mb-3 text-lg font-semibold">{group.title}</h2>
-				<div class="grid grid-cols-2 gap-3 md:grid-cols-4">
-					{#each group.swatches as s (s.token)}
-						<div class="overflow-hidden rounded-xl border border-border bg-surface">
-							<div class="flex h-20 items-end p-2 text-sm font-medium {s.bg} {s.fg}">{s.token}</div>
-							<div class="p-2 text-xs">
-								<div class="font-mono">{s.hex}</div>
-								<div class="text-ink-muted">{s.use}</div>
-							</div>
-						</div>
-					{/each}
-				</div>
-			</section>
-		{/each}
-
+	{#each groups as group (group.title)}
 		<section class="mb-8">
-			<h2 class="mb-3 text-lg font-semibold">Ejemplos de uso</h2>
-			<div class="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface p-4">
-				<Button class="w-auto">Botón</Button>
-				<Button class="w-auto" tonal>Tonal</Button>
-				<Button class="w-auto" outline>Outline</Button>
-				<Button class="w-auto" clear>Clear</Button>
-				<span class="bg-primary-500 rounded-full px-2.5 py-0.5 text-xs font-medium text-ink">
-					Nuevo
-				</span>
-				<span class="rounded-full bg-secondary-50 px-2.5 py-0.5 text-xs text-secondary-700">
-					Etiqueta
-				</span>
-				<a class="text-secondary-500 hover:text-secondary-700 hover:underline" href={resolve('/')}>
-					Link
-				</a>
-				<span class="text-danger">Error</span>
-				<span class="text-success">Éxito</span>
-				<div class="h-1.5 w-40 rounded bg-primary-50">
-					<div class="h-1.5 w-3/5 rounded bg-primary-500"></div>
-				</div>
+			<h2 class="mb-3 text-lg font-semibold">{group.title}</h2>
+			<div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+				{#each group.swatches as s (s.token)}
+					<div class="overflow-hidden rounded-xl border border-border bg-surface">
+						<div class="flex h-20 items-end p-2 text-sm font-medium {s.bg} {s.fg}">{s.token}</div>
+						<div class="p-2 text-xs">
+							<div class="font-mono">{s.hex}</div>
+							<div class="text-ink-muted">{s.use}</div>
+						</div>
+					</div>
+				{/each}
 			</div>
 		</section>
-	</main>
-{/if}
+	{/each}
+
+	<section class="mb-8">
+		<h2 class="mb-3 text-lg font-semibold">Ejemplos de uso</h2>
+		<div class="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface p-4">
+			<Button class="w-auto">Botón</Button>
+			<Button class="w-auto" tonal>Tonal</Button>
+			<Button class="w-auto" outline>Outline</Button>
+			<Button class="w-auto" clear>Clear</Button>
+			<span class="rounded-full bg-primary-500 px-2.5 py-0.5 text-xs font-medium text-ink">
+				Nuevo
+			</span>
+			<span class="rounded-full bg-secondary-50 px-2.5 py-0.5 text-xs text-secondary-700">
+				Etiqueta
+			</span>
+			<a class="text-secondary-500 hover:text-secondary-700 hover:underline" href={resolve('/')}>
+				Link
+			</a>
+			<span class="text-danger">Error</span>
+			<span class="text-success">Éxito</span>
+			<div class="h-1.5 w-40 rounded bg-primary-50">
+				<div class="h-1.5 w-3/5 rounded bg-primary-500"></div>
+			</div>
+		</div>
+	</section>
+</main>

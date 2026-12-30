@@ -1,4 +1,4 @@
-<!-- Ruta /user/<user>/article/new: página protegida solo para su dueño (el usuario de la ruta) para crear un artículo: un dropdown elige el template (activo) y muestra su formulario. -->
+<!-- Ruta /user/<user>/articles/new: página protegida solo para su dueño (el usuario de la ruta) para crear un artículo: un dropdown elige el template (activo) y muestra su formulario. -->
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';

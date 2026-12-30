@@ -1,6 +1,6 @@
 <!-- Slice articles: formulario para crear (con `template`) o editar (con `article`) un artículo. Los inputs salen de los campos del template
 (texto o imagen); título, etiquetas y expiración son comunes a todos. Muestra una vista previa con los valores actuales.
-Las imágenes se suben al momento: las que no terminan en el artículo se borran al guardar o al salir. Al guardar vuelve a /user/<user>/article. -->
+Las imágenes se suben al momento: las que no terminan en el artículo se borran al guardar o al salir. Al guardar vuelve a /user/<user>/articles. -->
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
 	import ArticleFrame from '#lib/components/shared/ArticleFrame.svelte';
@@ -89,7 +89,7 @@ Las imágenes se suben al momento: las que no terminan en el artículo se borran
 	});
 
 	async function onupload(key: string, file: File) {
-		const image = await uploadFile(file);
+		const image = await uploadFile(file, article?.user_id);
 		uploaded.push(image);
 		// Si se salió del formulario durante la subida, ya no hay dónde usarla.
 		if (destroyed) await removeUnlinkedFiles([image]);
@@ -117,7 +117,10 @@ Las imágenes se suben al momento: las que no terminan en el artículo se borran
 			saved = true;
 			// Las imágenes reemplazadas o quitadas. Si falla no se avisa: el artículo ya está guardado y las borra la Limpieza.
 			await removeUnlinkedFiles([...original, ...uploaded]).catch(() => {});
-			if (!destroyed) await goto(resolve('/user/[user]/article', { user: auth.session!.user.id }));
+			if (!destroyed)
+				await goto(
+					resolve('/user/[user]/articles', { user: article?.user_id ?? auth.session!.user.id })
+				);
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Error inesperado';
 			if (destroyed && !saved) await removeUnlinkedFiles(uploaded).catch(() => {});

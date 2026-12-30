@@ -19,7 +19,7 @@
 		{ label: 'Inicio', href: '/' as Path },
 		{ label: 'Artículos', href: '/articles' as Path },
 		...(auth.session
-			? [{ label: 'Administra Artículos', href: `/user/${auth.session.user.id}/article` as Path }]
+			? [{ label: 'Administra Artículos', href: `/user/${auth.session.user.id}/articles` as Path }]
 			: []),
 		...(auth.role === 'admin' ? [{ label: 'Admin', href: '/admin' as Path }] : [])
 	]);

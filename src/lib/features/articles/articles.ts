@@ -1,5 +1,5 @@
 // Slice articles: un artículo es una copia del template con el que se creó (Liquid y campos) más sus datos: título, expiración,
-// etiquetas, textos (`data`) e imágenes (tabla `article_files`, una por campo). Lectura pública; crear/editar solo su dueño (RLS). Solo online.
+// etiquetas, textos (`data`) e imágenes (tabla `article_files`, una por campo). Lectura pública; crear solo su dueño, editar y borrar su dueño o un admin (RLS). Solo online.
 import { supabase } from '#lib/shared/supabase.ts';
 import { getFileUrl, removeFile, type FileRow } from '#lib/features/storage/storage.ts';
 import { renderTemplate, type TemplateField } from '#lib/features/templates/templates.ts';

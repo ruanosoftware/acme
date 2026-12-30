@@ -1,6 +1,6 @@
 // Slice storage: subida, listado, URL pública y borrado de archivos en Supabase Storage (bucket público).
 // Cada archivo subido se indexa en la tabla SQL `files_index`. Solo online. Cualquiera puede ver los archivos;
-// solo usuarios registrados suben, cada uno en su carpeta `<userId>/...` (las políticas RLS lo exigen).
+// solo usuarios registrados suben, cada uno en su carpeta `<userId>/...`; un admin puede subir a la de otro (lo exige RLS).
 import { supabase } from '#lib/shared/supabase.ts';
 
 export const BUCKET = 'files'; // nombre del bucket público creado en Supabase
@@ -21,17 +21,28 @@ async function userId() {
 	return data.user.id;
 }
 
-/** Sube una imagen a `<userId>/<uuid>-<nombre>`, lo indexa en `files_index` y devuelve su id y su ruta en el bucket. */
-export async function uploadFile(file: File): Promise<{ id: string; path: string }> {
+/** Sube una imagen a `<userId>/<uuid>-<nombre>`, lo indexa en `files_index` y devuelve su id y su ruta en el bucket.
+ * `ownerId` es el dueño del archivo cuando no es el usuario con sesión (un admin editando un artículo ajeno). */
+export async function uploadFile(
+	file: File,
+	ownerId?: string
+): Promise<{ id: string; path: string }> {
 	if (!IMAGE_TYPES.includes(file.type))
 		throw new Error('Solo se aceptan imágenes JPEG, PNG, WebP, GIF o AVIF.');
 	if (file.size > IMAGE_MAX_BYTES) throw new Error('La imagen no puede superar 5 MB.');
 	const safeName = file.name.replace(/[^\w.\-]+/g, '_');
-	const path = `${await userId()}/${crypto.randomUUID()}-${safeName}`;
+	const owner = ownerId ?? (await userId());
+	const path = `${owner}/${crypto.randomUUID()}-${safeName}`;
 	check(await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type }));
 	const { data, error } = await supabase
 		.from(INDEX_TABLE)
-		.insert({ path, name: file.name, mime_type: file.type || null, size: file.size })
+		.insert({
+			user_id: owner,
+			path,
+			name: file.name,
+			mime_type: file.type || null,
+			size: file.size
+		})
 		.select('id')
 		.single();
 	if (error) {
