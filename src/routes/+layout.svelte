@@ -16,9 +16,8 @@
 
 	// Ítems del menú del header; los de gestión solo con sesión y "Admin" solo para admins.
 	const items = $derived([
-		{ label: 'Inicio', href: '/' as Path },
 		...(auth.session
-			? [{ label: 'Administra Artículos', href: `/user/${auth.session.user.id}/articles` as Path }]
+			? [{ label: 'Mis artículos', href: `/user/${auth.session.user.id}/articles` as Path }]
 			: []),
 		...(auth.role === 'admin' ? [{ label: 'Admin', href: '/admin' as Path }] : [])
 	]);

@@ -31,12 +31,12 @@ Que hace el sistema, sin detalles tecnicos. El "como" esta en [IMPLEMENTATION.md
 | `/palette` | Publica (no hay enlaces a ella) | — | Muestra la paleta de colores |
 
 ### Header
-* Estilos segun [header-spec.md](header-spec.md): fondo blanco, borde inferior, fijo arriba; boton de menu (hamburguesa), icono y nombre de la app
-* Menu (desplegable en escritorio, panel lateral en movil) con: "Inicio" y, con sesion, "Administra Articulos" (→ `/user/<userId>/articles`), "Admin" (solo admins) y cerrar sesion; el item de la pagina actual se marca
-* Sin sesion muestra el boton "Entrar"
+* Diseño segun [header_req.md](header_req.md): fondo blanco, borde inferior, fijo arriba; icono y nombre de la app a la izquierda, buscador al centro; a la derecha, con sesion, el avatar y el boton de menu (hamburguesa)
+* Menu, solo con sesion (desplegable en escritorio, panel lateral derecho en movil), con: "Mis artículos" (→ `/user/<userId>/articles`), "Admin" (→ `/admin`, solo admins) y "Salir" (cierra la sesion); el item de la pagina actual se marca
+* Sin sesion muestra a la derecha el boton "Ingresar", sin menu
 * Con sesion muestra un avatar con las iniciales del usuario; al pulsarlo abre un dialogo modal con nombre y apellido, email, rol (consultados al abrir) y los botones "Cerrar" y "Cerrar sesion"
 * Buscador de articulos: campo centrado en escritorio (atajo `Ctrl K` / `Cmd K`) e icono que abre una barra en movil; al enviar lleva a `/?q=<texto>`, donde el inicio lista los articulos vigentes cuyo titulo o etiquetas contienen el texto (sin distinguir mayusculas)
-* Las notificaciones de la spec quedan fuera hasta que exista esa funcion
+* Las notificaciones quedan fuera hasta que exista esa funcion
 
 ### Home (`/`)
 * Lista de cards en forma vertical (una debajo de otra) con los articulos disponibles (vigentes, no expirados)

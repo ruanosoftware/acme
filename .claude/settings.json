@@ -2,7 +2,8 @@
   "permissions": {
     "deny": [
       "Edit(./docs/entidades_req.md)",
-      "Edit(./docs/pages_req.md)"
+      "Edit(./docs/pages_req.md)",
+      "Edit(./docs/header_req.md)"
     ]
   }
 }
