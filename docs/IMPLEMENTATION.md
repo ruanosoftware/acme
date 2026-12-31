@@ -49,7 +49,7 @@ Como se cumplen los requerimientos de [REQUIREMENTS.md](REQUIREMENTS.md). Las se
 El esquema completo (tablas, RLS y Storage) esta en `supabase/migrations/20261228000000_esquema.sql` y los templates iniciales en `20261228010000_templates_iniciales.sql`; son para instalaciones desde cero y se ejecutan en ese orden en el SQL Editor. Los cambios posteriores van en migraciones nuevas, que se ejecutan despues en orden de nombre.
 
 ### Convenciones comunes
-* Todas las tablas tienen `created_at`, `updated_at` y `_deleted` (marca de borrado logico; las consultas excluyen las filas marcadas, pero los borrados actuales son reales)
+* Todas las tablas tienen `created_at`, `updated_at` y `_deleted` (marca de borrado logico; las consultas excluyen las filas marcadas, pero los borrados actuales son reales). Excepcion: `articles` no tiene `_deleted`
 * `user_id` referencia al usuario dueño (`auth.users.id`, que es el mismo `users.id`)
 * Salvo que se indique otra cosa, RLS: lectura publica (anonimos incluidos); crear, modificar y borrar solo el dueño
 

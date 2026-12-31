@@ -135,7 +135,7 @@ export async function removeUnlinkedFiles(files: ArticleImages[string][]) {
 export async function listArticles(
 	options: { userId?: string; includeExpired?: boolean } = {}
 ): Promise<ArticleSummary[]> {
-	let query = supabase.from('articles').select(SUMMARY_COLUMNS).eq('_deleted', false);
+	let query = supabase.from('articles').select(SUMMARY_COLUMNS);
 	if (options.userId) query = query.eq('user_id', options.userId);
 	if (!options.includeExpired) query = query.or(`expires_at.is.null,expires_at.gt.${Date.now()}`);
 	const { data } = check(await query.order('created_at', { ascending: false }));
@@ -149,7 +149,6 @@ export async function getArticle(id: string): Promise<Article | null> {
 			.from('articles')
 			.select(`${SUMMARY_COLUMNS}, template_name, liquid, data`)
 			.eq('id', id)
-			.eq('_deleted', false)
 			.maybeSingle()
 	);
 	return data ? withImages(data as unknown as Row<Article>) : null;
